@@ -44,7 +44,7 @@ export function buildTransactionsCsv({
   meta('Type', typeLabel)
   meta('Generated', generatedLabel)
   meta('Currency', 'PHP (Philippine peso)')
-  meta('Note', 'Voided transactions are listed but NOT counted in totals.')
+  meta('Note', 'Cancelled transactions are listed but NOT counted in the totals.')
   lines.push('')
 
   lines.push(
@@ -56,12 +56,12 @@ export function buildTransactionsCsv({
       'Amount (PHP)',
       'Fee (PHP)',
       'Total Paid (PHP)',
-      'Sender / Receiver',
+      'Customer Name',
       'Staff',
       'Status',
       'Counted in Totals',
       'Notes',
-      'Void Reason',
+      'Cancel Reason',
     ]),
   )
 
@@ -78,7 +78,7 @@ export function buildTransactionsCsv({
         money(t.totalAmount ?? Number(t.amount) + Number(t.feeAmount ?? 0)),
         sanitizeText(t.name),
         sanitizeText(t.staffName),
-        voided ? 'Voided' : 'Completed',
+        voided ? 'Cancelled' : 'Completed',
         voided ? 'No' : 'Yes',
         sanitizeText(t.notes),
         sanitizeText(t.voidReason),
@@ -87,20 +87,20 @@ export function buildTransactionsCsv({
   }
 
   lines.push('')
-  lines.push(toRow(['Summary (valid transactions only)']))
+  lines.push(toRow(['Summary (cancelled transactions are not counted)']))
   lines.push(toRow(['Total Cash In (PHP)', money(totals.cashInTotal)]))
   lines.push(toRow(['Total Cash Out (PHP)', money(totals.cashOutTotal)]))
-  lines.push(toRow(['Combined Transaction Volume (PHP)', money(totals.volume)]))
-  lines.push(toRow(['Net Cash Movement (PHP)', money(totals.netMovement)]))
-  lines.push(toRow(['Total Fees Collected (PHP)', money(totals.feeTotal ?? 0)]))
+  lines.push(toRow(['Total Handled (PHP)', money(totals.volume)]))
+  lines.push(toRow(['Cash Difference: Cash In minus Cash Out (PHP)', money(totals.netMovement)]))
+  lines.push(toRow(['Total Fees Earned (PHP)', money(totals.feeTotal ?? 0)]))
   lines.push(toRow(['Cash-In Count', totals.cashInCount]))
   lines.push(toRow(['Cash-Out Count', totals.cashOutCount]))
-  lines.push(toRow(['Valid Transactions', totals.validCount]))
-  lines.push(toRow(['Voided Transactions', totals.voidedCount]))
+  lines.push(toRow(['Transactions Counted', totals.validCount]))
+  lines.push(toRow(['Transactions Cancelled', totals.voidedCount]))
   lines.push(
     toRow([
       'Reminder',
-      `Net cash movement (${formatPeso(totals.netMovement)}) is not your cash on hand or profit.`,
+      `Cash Difference (${formatPeso(totals.netMovement)}) is not the cash in your drawer, and Fees Earned is not your profit.`,
     ]),
   )
 

@@ -15,8 +15,8 @@ import { formatDateTime } from '../utils/date'
 const ACTION_LABELS = {
   'transaction.created': 'Transaction recorded',
   'transaction.updated': 'Transaction edited',
-  'transaction.voided': 'Transaction voided',
-  'closing.draft_saved': 'Closing draft saved',
+  'transaction.voided': 'Transaction cancelled',
+  'closing.draft_saved': 'End-of-day count saved',
   'closing.closed': 'Day closed',
   'closing.reopened': 'Day reopened',
   'profile.updated': 'Staff access changed',
@@ -27,7 +27,7 @@ const ACTION_LABELS = {
 const ENTITY_OPTIONS = [
   { value: 'all', label: 'Everything' },
   { value: 'transaction', label: 'Transactions' },
-  { value: 'daily_closing', label: 'Daily closings' },
+  { value: 'daily_closing', label: 'End of day' },
   { value: 'profile', label: 'Staff access' },
   { value: 'store_settings', label: 'Store settings' },
   { value: 'fee_tiers', label: 'Fee table' },
@@ -76,7 +76,7 @@ export default function AuditLogsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Audit logs" description="A permanent record of important actions. It cannot be edited or deleted." />
+      <PageHeader title="Activity log" description="A permanent record of who did what. It cannot be edited or deleted." />
 
       <div className="max-w-xs">
         <label htmlFor="audit-type" className="mb-1 block text-xs font-semibold text-slate-600">
@@ -104,7 +104,7 @@ export default function AuditLogsPage() {
       ) : !data ? (
         <div className="space-y-2" aria-busy="true">
           <span className="sr-only" role="status">
-            Loading audit logs…
+            Loading the activity log…
           </span>
           {[0, 1, 2, 3].map((n) => (
             <Skeleton key={n} className="h-16" />

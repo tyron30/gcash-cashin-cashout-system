@@ -68,6 +68,7 @@ console.log('\n--- Logged-out visitor ---')
 for (const table of ['transactions', 'profiles', 'audit_logs', 'daily_closings', 'store_settings', 'fee_tiers']) {
   check(`visitor cannot read ${table}`, nothing(await anon.from(table).select('*').limit(1)))
 }
+check('visitor cannot change the logo', blocked(await anon.rpc('set_store_logo', { p_logo: null })))
 check('visitor cannot create_transaction', blocked(await anon.rpc('create_transaction', createArgs())))
 check('visitor cannot daily_totals', blocked(await anon.rpc('daily_totals', { p_from: today, p_to: today, p_type: null })))
 check('visitor cannot search_transactions', blocked(await anon.rpc('search_transactions', { p_from: today, p_to: today })))
@@ -104,6 +105,7 @@ check('a cash-out WITH a reference saves', !cashOut.error && Boolean(cashOut.dat
 
 check('a save is refused when the screen showed a different fee', blocked(await staff.rpc('create_transaction', createArgs({ p_expected_fee: 999999 }))))
 check('staff can read the fee table', !(await staff.from('fee_tiers').select('*')).error)
+check('staff cannot change the logo', blocked(await staff.rpc('set_store_logo', { p_logo: null })))
 check('staff cannot change the fee table (function)', blocked(await staff.rpc('save_fee_tiers', { p_tiers: [{ max_amount: 100, fee_amount: 0 }] })))
 check('staff cannot write to the fee table directly', nothing(await staff.from('fee_tiers').update({ fee_amount: 0 }).neq('max_amount', 0).select()) && blocked(await staff.from('fee_tiers').insert({ max_amount: 99999, fee_amount: 0 })))
 

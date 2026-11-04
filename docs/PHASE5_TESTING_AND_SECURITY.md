@@ -6,12 +6,12 @@ This is the quality gate before deployment. Work top to bottom.
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `npm test` | 132 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
+| `npm test` | 156 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
 | `npm run check:contrast` | Text colours meet WCAG AA contrast | nothing |
 | `npm run build` | The whole app compiles for production | npm install |
 | `npm run check:security` | No secrets or risky code in the project or in the built website | run `build` first |
 | `npm run test:api` | The REAL Supabase API refuses everything it should (see section 3) | test logins |
-| `supabase/tests/rls_tests.sql` | 68 database security checks, saves nothing | SQL Editor |
+| `supabase/tests/rls_tests.sql` | 74 database security checks, saves nothing | SQL Editor |
 | `supabase/tests/anon_access_test.ps1` | A logged-out visitor gets nothing | `.env` |
 
 Run `npm test`, `npm run build`, and `npm run check:security` after **every** future change.
@@ -98,6 +98,15 @@ Passwords stay only in this PowerShell window and are cleared at the end. Every 
 - [ ] Owner changes the table (500 -> fee 20): the OLD record still shows fee ₱15; a NEW ₱500 record shows ₱20
 - [ ] An amount above the highest tier shows the amber "no fee is set" note
 - [ ] Staff cannot open `/fees` (no access page); the Reports CSV has Fee and Total Paid columns
+
+### 4.3c Plain words and the logo
+- [ ] Dashboard cards say **Total Handled**, **Cash Difference**, **Fees Earned** (not "Volume", "Net Cash Movement", "Fees Collected"). The grey note under them is in simple words
+- [ ] Nothing on any screen says "void" or "voided": it says **Cancel** / **Cancelled** (button, badge, filter, History, CSV)
+- [ ] The menu says **End of Day**, **Reports**, **Activity Log**
+- [ ] Owner opens **Store settings**, taps **Choose a picture**, picks a logo (try a big photo): a preview appears, **Save logo** puts it at the top of the app (phone header and laptop sidebar) with the store name
+- [ ] Print an End-of-Day report: the logo and store name are at the top
+- [ ] A staff login also sees the logo but has no way to change it; **Remove** takes it away again
+- [ ] Choosing a non-picture file (for example a PDF or an SVG) shows a clear message
 
 ### 4.4 Owner actions
 - [ ] Edit an amount only: History shows ONE change (Amount), not a time change

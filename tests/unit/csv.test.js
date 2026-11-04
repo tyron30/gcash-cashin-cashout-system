@@ -96,7 +96,7 @@ describe('CSV format for Excel', () => {
     const csv = build([make()])
     assert.ok(csv.includes('Fee (PHP),Total Paid (PHP)'))
     assert.ok(csv.includes(',1500.50,15.00,1515.50,'))
-    assert.ok(csv.includes('Total Fees Collected (PHP),15.00'))
+    assert.ok(csv.includes('Total Fees Earned (PHP),15.00'))
   })
   it('older records without a fee export as 0.00 fee', () => {
     const csv = build([make({ feeAmount: undefined, totalAmount: undefined })])
@@ -104,12 +104,12 @@ describe('CSV format for Excel', () => {
   })
   it('lists voided records but marks them as NOT counted', () => {
     const csv = build([make({ status: 'voided', voidReason: 'Wrong amount' })])
-    assert.ok(csv.includes(',Voided,No,'))
+    assert.ok(csv.includes(',Cancelled,No,'))
     assert.ok(csv.includes('Wrong amount'))
   })
   it('includes the store, period, generation time and summary totals', () => {
     const csv = build([make()])
-    for (const text of ['Store,Demo Store', 'Date range,2026-10-13', 'Generated,now', 'Total Cash In (PHP),1500.50', 'Voided Transactions,1']) {
+    for (const text of ['Store,Demo Store', 'Date range,2026-10-13', 'Generated,now', 'Total Cash In (PHP),1500.50', 'Transactions Cancelled,1']) {
       assert.ok(csv.includes(text), text)
     }
   })

@@ -165,7 +165,7 @@ export default function TransactionFilters({
             >
               <option value="all">All</option>
               <option value="completed">Completed</option>
-              <option value="voided">Voided</option>
+              <option value="voided">Cancelled</option>
             </select>
           </div>
 

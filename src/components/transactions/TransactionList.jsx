@@ -79,7 +79,7 @@ function TransactionTable({ transactions, showDate, userId }) {
             <th className="px-4 py-3">{showDate ? 'Date & time' : 'Time'}</th>
             <th className="px-4 py-3">Reference No.</th>
             <th className="px-4 py-3">Type</th>
-            <th className="px-4 py-3">Sender / Receiver</th>
+            <th className="px-4 py-3">Customer name</th>
             <th className="px-4 py-3">Recorded by</th>
             <th className="px-4 py-3 text-right">Amount</th>
             <th className="px-4 py-3 text-right">Fee</th>

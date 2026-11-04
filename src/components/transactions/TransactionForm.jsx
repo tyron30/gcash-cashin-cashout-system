@@ -363,7 +363,7 @@ export default function TransactionForm({ type }) {
 
         <FormField
           id={id('name')}
-          label="Sender / receiver name"
+          label="Customer name"
           optional
           hint="Masked names are fine, like JU**** DE**."
           error={errors.name}
@@ -458,7 +458,7 @@ export default function TransactionForm({ type }) {
       </div>
 
       <p className="text-xs text-slate-600">
-        <StatusBadge status="completed" /> New records are saved as completed. An owner can void a mistake later.
+        <StatusBadge status="completed" /> New records are saved as completed. An owner can cancel a mistake later.
       </p>
     </form>
   )

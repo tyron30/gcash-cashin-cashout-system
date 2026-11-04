@@ -1,3 +1,5 @@
+import { WORDS } from '../../utils/words'
+
 export default function StatusBadge({ status }) {
   const isVoided = status === 'voided'
 
@@ -7,7 +9,7 @@ export default function StatusBadge({ status }) {
         isVoided ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'
       }`}
     >
-      {isVoided ? 'Voided' : 'Completed'}
+      {isVoided ? WORDS.cancelled : 'Completed'}
     </span>
   )
 }

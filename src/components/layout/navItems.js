@@ -21,11 +21,11 @@ export const primaryNav = [
 
 // Owner-only pages. Shown in the sidebar and in the mobile menu.
 export const secondaryNav = [
-  { to: '/closing', label: 'Daily Closing', icon: ClipboardCheck, adminOnly: true },
-  { to: '/reports', label: 'Reports & Export', icon: FileText, adminOnly: true },
+  { to: '/closing', label: 'End of Day', icon: ClipboardCheck, adminOnly: true },
+  { to: '/reports', label: 'Reports', icon: FileText, adminOnly: true },
   { to: '/fees', label: 'Fees & Charges', icon: Coins, adminOnly: true },
   { to: '/staff', label: 'Staff', icon: Users, adminOnly: true },
-  { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText, adminOnly: true },
+  { to: '/audit-logs', label: 'Activity Log', icon: ScrollText, adminOnly: true },
   { to: '/settings', label: 'Store Settings', icon: Settings, adminOnly: true },
 ]
 

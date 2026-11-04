@@ -28,7 +28,7 @@ const FIELD_LABELS = {
   reference_number: 'Reference number',
   amount: 'Amount',
   fee_amount: 'Fee',
-  sender_receiver_name: 'Sender / receiver',
+  sender_receiver_name: 'Customer name',
   notes: 'Notes',
   transaction_timestamp: 'Date and time',
 }

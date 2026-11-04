@@ -115,7 +115,7 @@ export default function EditTransactionModal({ transaction, onClose, onDone }) {
     >
       <form id="edit-form" onSubmit={handleSubmit} noValidate className="space-y-4">
         <p className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
-          To change Cash In / Cash Out, void this record and enter a new one.
+          To change Cash In / Cash Out, cancel this record and enter a new one.
         </p>
 
         {withReference && (
@@ -176,7 +176,7 @@ export default function EditTransactionModal({ transaction, onClose, onDone }) {
           </div>
         </FormField>
 
-        <FormField id="edit-name" label="Sender / receiver name" optional error={errors.name}>
+        <FormField id="edit-name" label="Customer name" optional error={errors.name}>
           <input
             {...fieldProps('edit-name', errors.name)}
             type="text"

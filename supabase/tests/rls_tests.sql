@@ -111,6 +111,8 @@ declare
   v_req6   uuid;
   v_req7   uuid := gen_random_uuid();
   v_sql    text;
+  v_text   text;
+  v_m      integer;
   v_id     uuid;
   v_id500  uuid;
   v_id101  uuid;
@@ -462,6 +464,40 @@ begin
   v_report := v_report || pg_temp.line(v_err is null and v_x.fee_amount = 20, '68. ...but new records use the new fee', coalesce(v_err, format('new record fee = %s', v_x.fee_amount)));
   select count(*) into v_n from public.audit_logs where action = 'fee_tiers.updated';
   v_report := v_report || pg_temp.line(v_n >= 2, '68. Fee table changes were written to the audit log', format('%s entries', v_n));
+
+  -- ---------------- BUSINESS LOGO (needs migration 9) ----------------
+  v_text := 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+  v_err := pg_temp.try_as(v_staff, format('select public.set_store_logo(%L)', v_text));
+  v_report := v_report || pg_temp.line(v_err is not null, '69. Staff cannot change the logo', coalesce(v_err, 'it was ALLOWED'));
+
+  v_err := pg_temp.try_as(v_admin, format('select public.set_store_logo(%L)', v_text));
+  select logo_data into v_sql from public.store_settings where id;
+  v_report := v_report || pg_temp.line(v_err is null and v_sql = v_text, '70. Owner can save a PNG logo', coalesce(v_err, 'saved'));
+
+  v_n := pg_temp.count_as(v_staff, 'select * from public.store_settings where logo_data is not null');
+  v_report := v_report || pg_temp.line(v_n = 1, '71. Staff can SEE the logo (but not change it)', format('rows visible: %s', v_n));
+
+  foreach v_sql in array array[
+    'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg==',
+    'data:image/png;base64,AAAAAAAAAAAAAAAAAAAA',
+    'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB',
+    'data:text/html;base64,PGgxPmhpPC9oMT4=',
+    'hello',
+    'data:image/png;base64,' || repeat('A', 150001)
+  ] loop
+    v_err := pg_temp.try_as(v_admin, format('select public.set_store_logo(%L)', v_sql));
+    v_report := v_report || pg_temp.line(v_err is not null, '72. Rejected logo: ' || left(v_sql, 38), coalesce(v_err, 'it was ACCEPTED'));
+  end loop;
+
+  v_err := pg_temp.try_as(v_admin, 'select public.set_store_logo(null)');
+  select logo_data into v_sql from public.store_settings where id;
+  v_report := v_report || pg_temp.line(v_err is null and v_sql is null, '73. Owner can remove the logo', coalesce(v_err, 'removed'));
+
+  select count(*) into v_n from public.audit_logs where action in ('settings.logo_updated', 'settings.logo_removed');
+  select count(*) into v_m from public.audit_logs
+   where action like 'settings.logo%' and (coalesce(new_values::text, '') like '%base64%' or coalesce(previous_values::text, '') like '%base64%');
+  v_report := v_report || pg_temp.line(v_n >= 2 and v_m = 0, '74. Logo changes are in the activity log, but the picture itself is NOT copied there', format('%s entries, %s containing picture data', v_n, v_m));
 
   -- ---------------- REPORT ----------------
   v_fails := (length(v_report) - length(replace(v_report, '*** FAIL', ''))) / length('*** FAIL');

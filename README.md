@@ -19,7 +19,7 @@ After changing `.env`, stop (Ctrl + C) and start again.
 - Never put the Supabase secret / service_role key in this project.
 
 ## Checks
-    npm test                 # 132 automated checks
+    npm test                 # 156 automated checks
     npm run build            # does it compile?
     npm run check:security   # secrets / risky code scan (after build)
     npm run check:contrast   # accessibility colour contrast
@@ -52,3 +52,9 @@ Each tier covers amounts above the previous tier up to its own limit. The fee is
 cash-out and is added to the amount (₱500 + ₱15 = ₱515). The **database** works out the fee, so staff cannot
 change it. Each record keeps the fee it was charged, so changing the table never changes old records.
 **Fees Collected** is shown separately from the money moved, and voided records earn no fee.
+
+## Plain words and the business logo
+The screens use everyday store words (Total Handled, Cash Difference, Fees Earned, Cancelled, End of Day,
+Activity Log). The word list is in `docs/WORDS_USED.md` and the main words can be changed in one file:
+`src/utils/words.js`. The owner can add a business logo under **Store settings**; it appears at the top
+of the app and on printed reports.

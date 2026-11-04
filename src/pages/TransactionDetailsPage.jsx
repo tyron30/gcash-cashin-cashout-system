@@ -92,7 +92,7 @@ export default function TransactionDetailsPage() {
 
       {isVoided && (
         <div role="note" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-          <p className="font-semibold">This transaction was voided and is not counted in totals.</p>
+          <p className="font-semibold">This transaction was cancelled and is not counted in the totals.</p>
           <p className="mt-0.5">Reason: {data.voidReason}</p>
         </div>
       )}
@@ -101,11 +101,11 @@ export default function TransactionDetailsPage() {
         <dl className="divide-y divide-slate-100">
           <Row label="Fee charged">{formatPeso(data.feeAmount)}</Row>
           <Row label="Customer paid in total">{formatPeso(data.totalAmount)}</Row>
-          <Row label="Sender / receiver">
+          <Row label="Customer name">
             {data.name || <span className="font-normal italic text-slate-500">No name</span>}
           </Row>
           <Row label="Date and time">{formatDateTime(data.transactionTimestamp)}</Row>
-          <Row label="Business date">{formatBusinessDate(data.businessDate)}</Row>
+          <Row label="Day">{formatBusinessDate(data.businessDate)}</Row>
           <Row label="Recorded by">{data.staffName}</Row>
           <Row label="Notes">{data.notes || <span className="font-normal text-slate-500">None</span>}</Row>
           <Row label="Saved at">{formatDateTime(data.createdAt)}</Row>
@@ -118,7 +118,7 @@ export default function TransactionDetailsPage() {
           {data.dayClosed && (
             <p className="flex items-start gap-2 rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              This business date is closed. Reopen it in Daily Closing to edit or void this record.
+              This day is closed. Reopen it in End of Day to edit or cancel this record.
             </p>
           )}
           {!isVoided && (
@@ -129,7 +129,7 @@ export default function TransactionDetailsPage() {
               </Button>
               <Button variant="danger" disabled={data.dayClosed} onClick={() => setModal('void')} className="min-h-12">
                 <Ban className="size-4" aria-hidden="true" />
-                Void
+                Cancel
               </Button>
             </div>
           )}
@@ -137,7 +137,7 @@ export default function TransactionDetailsPage() {
       ) : (
         !isVoided && (
           <p className="rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
-            Made a mistake? Ask the owner to correct or void this record.
+            Made a mistake? Ask the owner to correct or cancel this record.
           </p>
         )
       )}

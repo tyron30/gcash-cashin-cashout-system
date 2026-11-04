@@ -4,6 +4,7 @@ import ErrorState from '../components/common/ErrorState'
 import PageHeader from '../components/common/PageHeader'
 import Skeleton from '../components/common/Skeleton'
 import FormField, { fieldProps } from '../components/forms/FormField'
+import LogoCard from '../components/settings/LogoCard'
 import { inputClass } from '../components/forms/inputStyles'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { useStore } from '../hooks/useStore'
@@ -60,7 +61,9 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <PageHeader title="Store settings" description="Shown on reports and in the app header." />
+      <PageHeader title="Store settings" description="Your store name and logo are shown in the app and on reports." />
+
+      <LogoCard />
 
       {error ? (
         <ErrorState message={error} onRetry={reload} />
@@ -108,7 +111,7 @@ export default function SettingsPage() {
           <div>
             <p className="mb-1.5 text-sm font-semibold text-slate-800">Time zone</p>
             <p className="rounded-xl bg-slate-100 px-3.5 py-3 text-sm text-slate-700">
-              {data.timezone}. Business dates change at midnight in this time zone.
+              Philippine time ({data.timezone}). A new day starts at midnight in this time zone.
             </p>
           </div>
 

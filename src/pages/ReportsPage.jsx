@@ -72,8 +72,8 @@ export default function ReportsPage() {
       />
 
       <div className="no-print">
-        <h1 className="text-xl font-bold sm:text-2xl">Reports &amp; export</h1>
-        <p className="mt-0.5 text-sm text-slate-600">Review totals for any period and download them.</p>
+        <h1 className="text-xl font-bold sm:text-2xl">Reports</h1>
+        <p className="mt-0.5 text-sm text-slate-600">See your totals for any dates, and download them.</p>
       </div>
 
       <section aria-label="Report options" className="no-print space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -150,7 +150,7 @@ export default function ReportsPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Button onClick={exportCsv} disabled={!data || loading || data.transactions.length === 0} className="min-h-12">
             <Download className="size-4" aria-hidden="true" />
-            Download CSV (Excel)
+            Download for Excel
           </Button>
           <Button variant="secondary" onClick={() => window.print()} disabled={!data || loading} className="min-h-12">
             <Printer className="size-4" aria-hidden="true" />

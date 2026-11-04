@@ -32,7 +32,7 @@ export default function RecentTransactions({ transactions }) {
 
       {transactions.length > 0 && (
         <p className="mt-2 text-xs text-slate-600">
-          Voided transactions are shown here for reference but are excluded from all totals.
+          Cancelled transactions are shown here for reference but are not counted in the totals.
         </p>
       )}
     </section>

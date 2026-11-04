@@ -22,11 +22,11 @@ export default function StaffBreakdown({ byStaff }) {
                 <dd className="font-semibold tabular-nums">{formatPeso(staff.cashOutTotal)}</dd>
               </div>
               <div className="flex justify-between gap-2 border-t border-slate-100 pt-1">
-                <dt className="text-slate-600">Volume</dt>
+                <dt className="text-slate-600">Total handled</dt>
                 <dd className="font-bold tabular-nums">{formatPeso(staff.volume)}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-600">Fees collected</dt>
+                <dt className="text-slate-600">Fees earned</dt>
                 <dd className="font-semibold tabular-nums">{formatPeso(staff.feeTotal)}</dd>
               </div>
             </dl>

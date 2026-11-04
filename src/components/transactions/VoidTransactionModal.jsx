@@ -30,26 +30,26 @@ export default function VoidTransactionModal({ transaction, onClose, onDone }) {
     setSubmitError('')
     try {
       await voidTransaction(transaction.id, reason, profile)
-      toast.success('Transaction voided. It is no longer counted in totals.')
+      toast.success('Transaction cancelled. It is no longer counted in the totals.')
       onDone()
     } catch (caught) {
-      setSubmitError(caught.message || 'Could not void the transaction.')
+      setSubmitError(caught.message || 'Could not cancel the transaction.')
       setSubmitting(false)
     }
   }
 
   return (
     <Modal
-      title="Void this transaction?"
+      title="Cancel this transaction?"
       onClose={onClose}
       dismissible={!submitting}
       footer={
         <div className="grid grid-cols-2 gap-3">
           <Button variant="secondary" onClick={onClose} disabled={submitting} className="min-h-12">
-            Keep it
+            No, keep it
           </Button>
           <Button variant="danger" type="submit" form="void-form" loading={submitting} className="min-h-12">
-            Void transaction
+            Yes, cancel it
           </Button>
         </div>
       }
@@ -58,12 +58,12 @@ export default function VoidTransactionModal({ transaction, onClose, onDone }) {
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
-            {formatPeso(transaction.amount)}{transaction.referenceNumber ? ` (${transaction.referenceNumber})` : ''} will be marked as voided and removed from
-            all totals. The record stays in the history and cannot be un-voided.
+            {formatPeso(transaction.amount)}{transaction.referenceNumber ? ` (${transaction.referenceNumber})` : ''} will be marked as cancelled and taken out of
+            the totals. The record stays in the history and cannot be undone.
           </p>
         </div>
 
-        <FormField id="void-reason" label="Reason for voiding" error={error} hint="Required. This is saved in the history.">
+        <FormField id="void-reason" label="Why are you cancelling it?" error={error} hint="Required. This is saved in the history.">
           <textarea
             {...fieldProps('void-reason', error, true)}
             rows={3}

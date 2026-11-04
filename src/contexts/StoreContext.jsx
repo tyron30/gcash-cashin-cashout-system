@@ -4,7 +4,7 @@ import { getStoreSettings } from '../services/storeService'
 
 export const StoreContext = createContext(null)
 
-const DEFAULTS = { storeName: 'My Store', timezone: 'Asia/Manila', staffHistoryDays: 0 }
+const DEFAULTS = { storeName: 'My Store', timezone: 'Asia/Manila', staffHistoryDays: 0, logo: null }
 
 // Holds the store name etc. for headers and reports.
 export function StoreProvider({ children }) {

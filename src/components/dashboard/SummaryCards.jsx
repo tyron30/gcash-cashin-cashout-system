@@ -8,6 +8,7 @@ import {
   Receipt,
 } from 'lucide-react'
 import { formatSignedPeso, formatPeso } from '../../utils/currency'
+import { WORDS } from '../../utils/words'
 import StatCard from './StatCard'
 
 const countLabel = (count) =>
@@ -18,14 +19,14 @@ export default function SummaryCards({ totals, isToday, hideFees = false }) {
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
         <StatCard
-          label="Total Cash In"
+          label={WORDS.totalCashIn}
           value={formatPeso(totals.cashInTotal)}
           helper={countLabel(totals.cashInCount)}
           icon={ArrowDownLeft}
           tone="green"
         />
         <StatCard
-          label="Total Cash Out"
+          label={WORDS.totalCashOut}
           value={formatPeso(totals.cashOutTotal)}
           helper={countLabel(totals.cashOutCount)}
           icon={ArrowUpRight}
@@ -37,34 +38,34 @@ export default function SummaryCards({ totals, isToday, hideFees = false }) {
         className={`grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 ${hideFees ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}
       >
         <StatCard
-          label="Combined Volume"
+          label={WORDS.totalHandled}
           value={formatPeso(totals.volume)}
-          helper="Cash In + Cash Out"
+          helper={WORDS.totalHandledHelp}
           icon={Banknote}
         />
         <StatCard
-          label="Net Cash Movement"
+          label={WORDS.cashDifference}
           value={formatSignedPeso(totals.netMovement)}
-          helper="Cash In − Cash Out"
+          helper={WORDS.cashDifferenceHelp}
           icon={ArrowLeftRight}
           tone="amber"
         />
         {!hideFees && (
           <StatCard
-            label="Fees Collected"
+            label={WORDS.feesEarned}
             value={formatPeso(totals.feeTotal)}
-            helper="Service charges (voided not counted)"
+            helper={WORDS.feesEarnedHelp}
             icon={Coins}
             tone="green"
           />
         )}
         <StatCard
-          label={isToday ? 'Transactions Today' : 'Transactions'}
+          label={isToday ? WORDS.transactionsToday : WORDS.transactions}
           value={totals.validCount}
           helper={
             totals.voidedCount > 0
-              ? `${totals.voidedCount} voided (not counted)`
-              : 'No voided transactions'
+              ? `${totals.voidedCount} cancelled (not counted)`
+              : 'None cancelled'
           }
           icon={Receipt}
         />
@@ -73,11 +74,11 @@ export default function SummaryCards({ totals, isToday, hideFees = false }) {
       <div className="flex items-start gap-2 rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
         <Info className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
         <p>
-          Volume is the total amount that passed through GCash.{' '}
-          <span className="font-semibold">It is not your earnings.</span>{' '}
-          Fees Collected is what you charged customers; it is not net profit
-          because it does not subtract your costs. Net cash movement is only a
-          transaction-based figure, not your actual cash on hand.
+          <span className="font-semibold">{WORDS.totalHandled}</span> is all the money that went through GCash. It is{' '}
+          <span className="font-semibold">not</span> your income.{' '}
+          <span className="font-semibold">{WORDS.feesEarned}</span> is your income from fees, before your costs.{' '}
+          <span className="font-semibold">{WORDS.cashDifference}</span> is not the cash in your drawer. Count your
+          drawer at the end of the day.
         </p>
       </div>
     </div>

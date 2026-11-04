@@ -7,14 +7,24 @@ function mapSettings(row) {
     storeName: row.store_name,
     timezone: row.timezone,
     staffHistoryDays: row.staff_history_days,
+    logo: row.logo_data ?? null,
   }
 }
 
 export async function getStoreSettings() {
-  const { data } = await call(
-    supabase.from('store_settings').select('store_name, timezone, staff_history_days').maybeSingle(),
-  )
-  return data ? mapSettings(data) : null
+  try {
+    const { data } = await call(
+      supabase.from('store_settings').select('store_name, timezone, staff_history_days, logo_data').maybeSingle(),
+    )
+    return data ? mapSettings(data) : null
+  } catch (error) {
+    // The logo column only exists after migration 9. Until then, keep everything else working.
+    if (!/logo_data/i.test(error.message ?? '')) throw error
+    const { data } = await call(
+      supabase.from('store_settings').select('store_name, timezone, staff_history_days').maybeSingle(),
+    )
+    return data ? mapSettings(data) : null
+  }
 }
 
 export async function updateStoreSettings({ storeName, staffHistoryDays }) {
@@ -25,4 +35,9 @@ export async function updateStoreSettings({ storeName, staffHistoryDays }) {
     }),
   )
   return mapSettings(data)
+}
+
+// Owner only. Pass null to remove the logo. The database checks it is a real, small picture.
+export async function updateStoreLogo(dataUrl) {
+  await call(supabase.rpc('set_store_logo', { p_logo: dataUrl ?? null }))
 }

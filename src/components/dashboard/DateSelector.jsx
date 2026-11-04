@@ -17,7 +17,7 @@ export default function DateSelector({ value, onChange, maxDate }) {
       </button>
 
       <label className="min-w-0 flex-1">
-        <span className="sr-only">Business date</span>
+        <span className="sr-only">Date</span>
         <input
           type="date"
           value={value}

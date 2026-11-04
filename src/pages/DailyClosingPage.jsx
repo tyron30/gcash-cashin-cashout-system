@@ -60,11 +60,11 @@ export default function DailyClosingPage() {
 
   return (
     <div className="space-y-5">
-      <PrintHeader title="Daily Closing Report" subtitle={formatBusinessDate(businessDate)} />
+      <PrintHeader title="End-of-Day Report" subtitle={formatBusinessDate(businessDate)} />
 
       <div className="no-print flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold sm:text-2xl">Daily closing</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">End of day</h1>
           <p className="mt-0.5 text-sm text-slate-600">{formatBusinessDate(businessDate)}</p>
         </div>
         <Button variant="secondary" onClick={() => window.print()} disabled={!data} className="shrink-0">

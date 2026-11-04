@@ -3,7 +3,7 @@ import { formatDateTime } from '../../utils/date'
 const ACTION_LABELS = {
   created: 'Recorded',
   edited: 'Edited',
-  voided: 'Voided',
+  voided: 'Cancelled',
 }
 
 // Change history. Shown to the owner only.

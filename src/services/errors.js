@@ -1,4 +1,5 @@
 // Turns database / network errors into short messages a store worker can understand.
+import { plainWords } from '../utils/words'
 
 let sessionExpiredHandler = null
 
@@ -40,7 +41,7 @@ export function toAppError(error) {
     return new AppError('You do not have permission to do that.', 'FORBIDDEN')
   }
 
-  return new AppError(message || 'Something went wrong. Please try again.', error?.code)
+  return new AppError(plainWords(message) || 'Something went wrong. Please try again.', error?.code)
 }
 
 // Awaits a Supabase request and throws a friendly AppError on any failure.

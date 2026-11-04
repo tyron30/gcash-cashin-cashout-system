@@ -150,7 +150,7 @@ describe('friendly errors', () => {
   it('raw permission errors become a plain sentence; our own messages pass through', () => {
     assert.equal(toAppError({ message: 'permission denied for table transactions', code: '42501' }).code, 'FORBIDDEN')
     assert.equal(toAppError({ message: 'Only the owner can do this.', code: '42501' }).message, 'Only the owner can do this.')
-    assert.equal(toAppError({ message: 'Business date 2026-10-13 is closed. Reopen the day.' }).message.startsWith('Business date'), true)
+    assert.equal(toAppError({ message: 'Business date 2026-10-13 is closed. Reopen the day.' }).message.startsWith('The day 2026-10-13 is closed'), true)
   })
   it('AppError passes through unchanged; empty errors get a default', () => {
     const own = new AppError('x', 'Y')

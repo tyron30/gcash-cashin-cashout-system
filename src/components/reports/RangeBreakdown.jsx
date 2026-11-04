@@ -31,13 +31,13 @@ export default function RangeBreakdown({ rows }) {
                 <dd className="text-right font-semibold tabular-nums">{formatPeso(row.cashInTotal)}</dd>
                 <dt className="text-slate-600">Cash Out ({row.cashOutCount})</dt>
                 <dd className="text-right font-semibold tabular-nums">{formatPeso(row.cashOutTotal)}</dd>
-                <dt className="text-slate-600">Volume</dt>
+                <dt className="text-slate-600">Total handled</dt>
                 <dd className="text-right font-semibold tabular-nums">{formatPeso(row.volume)}</dd>
                 <dt className="text-slate-600">Fees</dt>
                 <dd className="text-right font-semibold tabular-nums">{formatPeso(row.feeTotal)}</dd>
                 {row.voidedCount > 0 && (
                   <>
-                    <dt className="text-slate-600">Voided</dt>
+                    <dt className="text-slate-600">Cancelled</dt>
                     <dd className="text-right tabular-nums">{row.voidedCount}</dd>
                   </>
                 )}
@@ -53,11 +53,11 @@ export default function RangeBreakdown({ rows }) {
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3 text-right">Cash In</th>
                 <th className="px-4 py-3 text-right">Cash Out</th>
-                <th className="px-4 py-3 text-right">Volume</th>
-                <th className="px-4 py-3 text-right">Fees</th>
-                <th className="px-4 py-3 text-right">Net movement</th>
-                <th className="px-4 py-3 text-right">Valid</th>
-                <th className="px-4 py-3 text-right">Voided</th>
+                <th className="px-4 py-3 text-right">Total handled</th>
+                <th className="px-4 py-3 text-right">Fees earned</th>
+                <th className="px-4 py-3 text-right">Cash difference</th>
+                <th className="px-4 py-3 text-right">Transactions</th>
+                <th className="px-4 py-3 text-right">Cancelled</th>
                 <th className="px-4 py-3">Day</th>
               </tr>
             </thead>

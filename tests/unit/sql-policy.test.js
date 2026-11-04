@@ -16,6 +16,16 @@ const INTERNAL = new Set([
   'protect_transaction_fields', 'enforce_open_business_day',
 ])
 
+
+// The text of one function (so a rule is checked inside THAT function, not somewhere else in the file).
+function functionBlock(name) {
+  const start = code.lastIndexOf(`create or replace function public.${name}`)
+  assert.ok(start >= 0, `${name} not found`)
+  const rest = code.slice(start + 10)
+  const next = rest.indexOf('create or replace function')
+  return next === -1 ? code.slice(start) : code.slice(start, start + 10 + next)
+}
+
 const tables = [...code.matchAll(/create table public\.(\w+)/g)].map((m) => m[1])
 const functions = [...code.matchAll(/create or replace function public\.(\w+)/g)].map((m) => m[1])
 const uniqueFunctions = [...new Set(functions)]
@@ -141,10 +151,23 @@ describe('database security rules (static check of the SQL files)', () => {
     assert.match(code, /create policy fee_tiers_select\s+on public\.fee_tiers for select to authenticated/)
     assert.match(code, /grant select on public\.fee_tiers to authenticated/)
     assert.match(code, /constraint fee_tiers_max_unique unique \(max_amount\)/)
-    assert.match(code, /perform public\.assert_admin\(\);[\s\S]*?delete from public\.fee_tiers/)
+    assert.match(functionBlock('save_fee_tiers'), /perform public\.assert_admin\(\);/)
+    assert.match(functionBlock('save_fee_tiers'), /delete from public\.fee_tiers/)
     assert.match(code, /fee_amount numeric\(12, 2\) not null default 0/)
     assert.match(code, /total_amount numeric\(12, 2\)\s+generated always as \(amount \+ fee_amount\) stored/)
     assert.match(code, /coalesce\(public\.fee_for_amount\(p_amount\), 0\)/) // the DATABASE decides the fee
+  })
+
+  it('the logo: owner only, the real picture bytes are checked, SVG is refused', () => {
+    assert.match(code, /create or replace function public\.set_store_logo/)
+    assert.match(functionBlock('set_store_logo'), /perform public\.assert_admin\(\);/)
+    assert.match(code, /\\x89504e47/) // PNG
+    assert.match(code, /\\xffd8ff/) // JPEG
+    assert.match(code, /\\x57454250/) // WEBP
+    assert.match(code, /store_settings_logo_check/)
+    const allowed = code.match(/data:image\/\(([^)]*)\)/)[1]
+    assert.equal(allowed, 'png|jpeg|webp')
+    assert.ok(!/svg/i.test(allowed))
   })
 
   it('the reference number rule: required for cash-out only, enforced by the database', () => {

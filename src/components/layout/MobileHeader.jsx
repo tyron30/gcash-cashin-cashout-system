@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { LogOut, Menu, Wallet, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
+import BrandMark from '../common/BrandMark'
 import { useAuth } from '../../hooks/useAuth'
 import { useStore } from '../../hooks/useStore'
 import { getSecondaryNav } from './navItems'
@@ -25,12 +26,10 @@ export default function MobileHeader() {
     <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
       <div className="flex h-14 items-center justify-between px-4">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white">
-            <Wallet className="size-4" aria-hidden="true" />
-          </span>
+          <BrandMark size="sm" />
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-bold">GCash Monitor</p>
-            <p className="truncate text-xs text-slate-500">{storeName}</p>
+            <p className="truncate text-sm font-bold">{storeName}</p>
+            <p className="truncate text-xs text-slate-500">GCash Monitor</p>
           </div>
         </div>
 

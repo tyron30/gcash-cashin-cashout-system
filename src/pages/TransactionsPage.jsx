@@ -127,7 +127,7 @@ export default function TransactionsPage() {
             <span className="font-semibold tabular-nums">{formatPeso(data.summary.cashInTotal)}</span> · Cash Out{' '}
             <span className="font-semibold tabular-nums">{formatPeso(data.summary.cashOutTotal)}</span> · Fees{' '}
             <span className="font-semibold tabular-nums">{formatPeso(data.summary.feeTotal)}</span>{' '}
-            <span className="text-slate-500">(voided not counted)</span>
+            <span className="text-slate-500">(cancelled not counted)</span>
           </p>
 
           <div

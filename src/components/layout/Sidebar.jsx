@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
-import { LogOut, Wallet } from 'lucide-react'
+import { LogOut } from 'lucide-react'
+import BrandMark from '../common/BrandMark'
 import { useAuth } from '../../hooks/useAuth'
 import { useStore } from '../../hooks/useStore'
 import { getSecondaryNav, primaryNav } from './navItems'
@@ -41,12 +42,10 @@ export default function Sidebar() {
   return (
     <aside className="no-print hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-dvh lg:w-64">
       <div className="flex items-center gap-3 px-5 py-5">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-700 text-white">
-          <Wallet className="size-5" aria-hidden="true" />
-        </span>
+        <BrandMark />
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold">GCash Monitor</p>
-          <p className="truncate text-xs text-slate-500">{storeName}</p>
+          <p className="truncate text-sm font-bold">{storeName}</p>
+          <p className="truncate text-xs text-slate-500">GCash Monitor</p>
         </div>
       </div>
 
@@ -62,7 +61,7 @@ export default function Sidebar() {
         {secondary.length > 0 && (
           <div>
             <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Reports &amp; Management
+              Owner tools
             </p>
             <ul className="space-y-1">
               {secondary.map((item) => (

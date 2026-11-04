@@ -30,7 +30,7 @@ export default function VolumeChart({ rows }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-xs text-slate-600">Voided transactions are not included.</p>
+      <p className="mt-2 text-xs text-slate-600">Cancelled transactions are not included.</p>
     </section>
   )
 }

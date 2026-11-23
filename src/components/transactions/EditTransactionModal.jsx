@@ -54,7 +54,7 @@ export default function EditTransactionModal({ transaction, onClose, onDone }) {
 
     const next = {}
     const checks = {
-      reference: withReference ? validateReference(values.reference) : '',
+      reference: withReference || values.reference.trim() ? validateReference(values.reference) : '',
       amount: validateAmount(values.amount),
       fee: validateFee(values.fee),
       name: validateName(values.name),
@@ -74,7 +74,8 @@ export default function EditTransactionModal({ transaction, onClose, onDone }) {
       await updateTransaction(
         transaction.id,
         {
-          referenceNumber: withReference ? values.reference : null,
+          // cash-out: required. cash-in: optional (an empty value clears it).
+          referenceNumber: values.reference.trim() ? values.reference : withReference ? values.reference : '',
           amount: parseMoney(values.amount),
           feeAmount: parseMoney(values.fee),
           name: values.name,
@@ -118,8 +119,8 @@ export default function EditTransactionModal({ transaction, onClose, onDone }) {
           To change Cash In / Cash Out, cancel this record and enter a new one.
         </p>
 
-        {withReference && (
-        <FormField id="edit-reference" label="Reference number" error={errors.reference}>
+        {(
+        <FormField id="edit-reference" label="Reference number" optional={!withReference} error={errors.reference}>
           <input
             {...fieldProps('edit-reference', errors.reference)}
             type="text"

@@ -6,12 +6,12 @@ This is the quality gate before deployment. Work top to bottom.
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `npm test` | 156 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
+| `npm test` | 206 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
 | `npm run check:contrast` | Text colours meet WCAG AA contrast | nothing |
 | `npm run build` | The whole app compiles for production | npm install |
 | `npm run check:security` | No secrets or risky code in the project or in the built website | run `build` first |
 | `npm run test:api` | The REAL Supabase API refuses everything it should (see section 3) | test logins |
-| `supabase/tests/rls_tests.sql` | 74 database security checks, saves nothing | SQL Editor |
+| `supabase/tests/rls_tests.sql` | 77 database security checks, saves nothing | SQL Editor |
 | `supabase/tests/anon_access_test.ps1` | A logged-out visitor gets nothing | `.env` |
 
 Run `npm test`, `npm run build`, and `npm run check:security` after **every** future change.
@@ -107,6 +107,15 @@ Passwords stay only in this PowerShell window and are cleared at the end. Every 
 - [ ] Print an End-of-Day report: the logo and store name are at the top
 - [ ] A staff login also sees the logo but has no way to change it; **Remove** takes it away again
 - [ ] Choosing a non-picture file (for example a PDF or an SVG) shows a clear message
+
+### 4.3d Receipt scanner
+- [ ] **Cash Out**: tap **Take a photo** (on a phone this opens the camera) and photograph a receipt. Reference number, amount and name fill in, and a green or yellow receipt-time note appears
+- [ ] **Cash In**: tap **Upload screenshot** and choose a screenshot of money you sent. Amount fills in; the reference number appears as an optional field
+- [ ] Unsure values are yellow with "Please check it". **Show what the scanner read** lists the text it found
+- [ ] Scan an OLD receipt (from another day): a yellow "not from just now" warning appears. As staff, the saved time is still today's; as owner, a button offers the receipt's date and time
+- [ ] Save, then scan the SAME receipt again: the duplicate-reference warning appears (cash-in and cash-out)
+- [ ] Scan a blank photo or a non-receipt: a friendly "could not find the details" message, and typing by hand still works
+- [ ] The first scan says "Getting the scanner ready (first time only)"; the second is much faster
 
 ### 4.4 Owner actions
 - [ ] Edit an amount only: History shows ONE change (Amount), not a time change

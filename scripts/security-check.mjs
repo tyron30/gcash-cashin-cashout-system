@@ -4,7 +4,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const root = process.cwd()
-const SKIP = new Set(['node_modules', '.git', 'dist', 'tests'])
+// 'ocr' = the third-party scanner engine (large generated files)
+const SKIP = new Set(['node_modules', '.git', 'dist', 'tests', 'ocr'])
 const results = []
 const add = (level, message) => results.push({ level, message })
 

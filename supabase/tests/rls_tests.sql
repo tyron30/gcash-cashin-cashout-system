@@ -360,8 +360,8 @@ begin
 
   v_err := pg_temp.try_as(v_staff, format(v_create, 'cash_in', '5555666677778', '250', null, v_req5));
   select * into v_x from public.transactions where client_request_id = v_req5;
-  v_report := v_report || pg_temp.line(v_err is null and v_x.reference_number is null,
-    '53. A cash-in ignores any reference it is sent (kept blank)', coalesce(v_err, format('reference = %s', coalesce(v_x.reference_number, '(blank)'))));
+  v_report := v_report || pg_temp.line(v_err is null and v_x.reference_number = '5555 666 677778',
+    '53. A cash-in can keep an OPTIONAL reference number (read from the receipt)', coalesce(v_err, format('reference = %s', coalesce(v_x.reference_number, '(blank)'))));
 
   begin
     insert into public.transactions (reference_number, transaction_type, amount, transaction_timestamp, created_by)
@@ -498,6 +498,19 @@ begin
   select count(*) into v_m from public.audit_logs
    where action like 'settings.logo%' and (coalesce(new_values::text, '') like '%base64%' or coalesce(previous_values::text, '') like '%base64%');
   v_report := v_report || pg_temp.line(v_n >= 2 and v_m = 0, '74. Logo changes are in the activity log, but the picture itself is NOT copied there', format('%s entries, %s containing picture data', v_n, v_m));
+
+  -- ---------------- CASH-IN REFERENCE FROM THE RECEIPT SCANNER (needs migration 10) ----------------
+  v_err := pg_temp.try_as(v_staff, format(v_create, 'cash_in', '123', '250', null, gen_random_uuid()));
+  v_report := v_report || pg_temp.line(v_err is not null, '75. A cash-in with a reference that does not look right (too short) is rejected', coalesce(v_err, 'it was ACCEPTED'));
+
+  v_n := pg_temp.count_as(v_staff, 'select * from public.find_duplicate_references(''5555666677778'')');
+  v_report := v_report || pg_temp.line(v_n >= 1, '76. The duplicate warning also catches a reused CASH-IN receipt', format('%s earlier record(s) found', v_n));
+
+  select * into v_x from public.transactions where client_request_id = v_req5;
+  v_err := pg_temp.try_as(v_admin, format('select public.update_transaction(%L, %L, %s, null, null, %L, %L, %s)',
+    v_x.id, '9999888877776', v_x.amount, v_x.transaction_timestamp, 'Fix the reference number', v_x.fee_amount));
+  select * into v_x from public.transactions where id = v_x.id;
+  v_report := v_report || pg_temp.line(v_err is null and v_x.reference_number = '9999 888 877776', '77. Owner can correct a cash-in reference number', coalesce(v_err, format('reference = %s', coalesce(v_x.reference_number, '(blank)'))));
 
   -- ---------------- REPORT ----------------
   v_fails := (length(v_report) - length(replace(v_report, '*** FAIL', ''))) / length('*** FAIL');

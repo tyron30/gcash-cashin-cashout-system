@@ -170,6 +170,13 @@ describe('database security rules (static check of the SQL files)', () => {
     assert.ok(!/svg/i.test(allowed))
   })
 
+  it('reference number: required for cash-out, optional (but valid when given) for cash-in', () => {
+    const validate = functionBlock('validate_transaction_input')
+    assert.match(validate, /p_type = 'cash_out' and v_key !~ '\^\[A-Z0-9\]\{8,20\}\$'/)
+    assert.match(validate, /p_type = 'cash_in' and v_key <> '' and v_key !~/)
+    assert.match(functionBlock('create_transaction'), /v_ref\s+text := nullif\(public\.normalize_reference\(p_reference_number\), ''\)/)
+  })
+
   it('the reference number rule: required for cash-out only, enforced by the database', () => {
     assert.match(code, /alter column reference_number drop not null/)
     assert.match(code, /transaction_type <> 'cash_out' or reference_number is not null/)

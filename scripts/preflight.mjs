@@ -33,6 +33,11 @@ try {
   note('FAIL', 'vercel.json is not valid JSON')
 }
 
+// The scanner files are copied in before the build. A build without them has a broken scanner.
+if (!skipBuild) {
+  note(existsSync('dist/ocr/manifest.json') ? 'PASS' : 'FAIL', 'The built site contains the receipt scanner files (dist/ocr)')
+}
+
 // Local .env (only matters for local use; Vercel gets its own copy of the values)
 if (existsSync('.env')) {
   const env = Object.fromEntries(

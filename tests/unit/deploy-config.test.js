@@ -22,7 +22,10 @@ describe('security headers (vercel.json)', () => {
     assert.match(csp, /default-src 'self'/)
     assert.match(csp, /frame-ancestors 'none'/)
     assert.match(csp, /object-src 'none'/)
-    assert.ok(!csp.includes('unsafe-eval'))
+    assert.ok(!/'unsafe-eval'/.test(csp), 'full eval stays blocked')
+    // The receipt scanner needs WebAssembly and its own worker. Nothing broader than that.
+    assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/)
+    assert.match(csp, /worker-src 'self'/)
     assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), 'inline scripts must stay blocked')
   })
   it('the browser may only talk to this site and Supabase', () => {
@@ -39,7 +42,7 @@ describe('security headers (vercel.json)', () => {
   })
   it('the single-page-app rewrite does not swallow real files', () => {
     const source = vercel.rewrites[0].source
-    for (const file of ['assets/', 'icons/', 'manifest\\.webmanifest']) assert.ok(source.includes(file), file)
+    for (const file of ['assets/', 'icons/', 'ocr/', 'manifest\\.webmanifest']) assert.ok(source.includes(file), file)
     assert.equal(vercel.rewrites[0].destination, '/index.html')
     const pattern = new RegExp(`^${source}$`)
     assert.ok(pattern.test('/transactions'), 'app routes are rewritten')
@@ -47,6 +50,7 @@ describe('security headers (vercel.json)', () => {
     assert.ok(pattern.test('/'), 'home is rewritten')
     assert.ok(!pattern.test('/assets/index-abc.js'), 'JS files are served as files')
     assert.ok(!pattern.test('/manifest.webmanifest'))
+    assert.ok(!pattern.test('/ocr/worker.min.js'), 'scanner files are served as files')
     assert.ok(!pattern.test('/icons/icon-192.png'))
   })
   it('Cloudflare/Netlify _headers file matches the Vercel CSP (no drift)', () => {
@@ -54,6 +58,21 @@ describe('security headers (vercel.json)', () => {
     assert.ok(file.includes(`Content-Security-Policy: ${csp}`))
     assert.ok(file.includes('X-Frame-Options: DENY'))
     assert.match(read('public/_redirects'), /\/\*\s+\/index\.html\s+200/)
+  })
+})
+
+describe('scanner files', () => {
+  it('are cached for a long time, and the copy script runs before dev and build', () => {
+    const rule = vercel.headers.find((r) => r.source === '/ocr/(.*)')
+    assert.ok(rule && rule.headers.some((h) => h.key === 'Cache-Control' && /immutable/.test(h.value)))
+    const pkg = JSON.parse(read('package.json'))
+    assert.match(pkg.scripts.predev, /copy-ocr-assets/)
+    assert.match(pkg.scripts.prebuild, /copy-ocr-assets\.mjs --strict/) // a build without the scanner must fail
+    assert.ok(pkg.dependencies['tesseract.js'])
+    assert.ok(pkg.dependencies['@tesseract.js-data/eng'])
+  })
+  it('the generated copies are not committed to git', () => {
+    assert.match(read('.gitignore'), /^public\/ocr\/$/m)
   })
 })
 

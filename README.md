@@ -19,7 +19,7 @@ After changing `.env`, stop (Ctrl + C) and start again.
 - Never put the Supabase secret / service_role key in this project.
 
 ## Checks
-    npm test                 # 156 automated checks
+    npm test                 # 206 automated checks
     npm run build            # does it compile?
     npm run check:security   # secrets / risky code scan (after build)
     npm run check:contrast   # accessibility colour contrast
@@ -58,3 +58,9 @@ The screens use everyday store words (Total Handled, Cash Difference, Fees Earne
 Activity Log). The word list is in `docs/WORDS_USED.md` and the main words can be changed in one file:
 `src/utils/words.js`. The owner can add a business logo under **Store settings**; it appears at the top
 of the app and on printed reports.
+
+## Scanning receipts
+Take a photo or upload a screenshot on the Cash In / Cash Out screens and the reference number, amount, name and
+receipt time fill in. The picture is read on the device and never uploaded or saved. See `docs/RECEIPT_SCANNER.md`.
+Needs the migration `20261014001000_cash_in_optional_reference.sql` (cash-in reference) and `npm install`
+(the scanner files are copied in automatically).

@@ -24,6 +24,8 @@ import {
   validateReference,
 } from '../../utils/validation'
 import FeePreview from './FeePreview'
+import ReceiptCheck from './ReceiptCheck'
+import ReceiptScanner from './ReceiptScanner'
 import StatusBadge from './StatusBadge'
 import { LoaderCircle } from 'lucide-react'
 
@@ -71,9 +73,14 @@ export default function TransactionForm({ type }) {
   const [adjustTime, setAdjustTime] = useState(false)
   const [dateValue, setDateValue] = useState('')
   const [timeValue, setTimeValue] = useState('')
+  const [receipt, setReceipt] = useState(null) // what the scanner read (date, time, direction, picture)
+  const [flags, setFlags] = useState({}) // fields the scanner was unsure about: "check this"
+  const [showReference, setShowReference] = useState(false) // a cash-in's optional reference box
 
   const id = (name) => `${type}-${name}`
-  const withReference = needsReference(type) // cash-out only
+  const withReference = needsReference(type) // a cash-out MUST have a reference
+  const hasReferenceValue = values.reference.trim() !== ''
+  const referenceVisible = withReference || showReference || hasReferenceValue
 
   // Ready to type as soon as the page opens.
   useEffect(() => {
@@ -84,6 +91,7 @@ export default function TransactionForm({ type }) {
   function setField(name, value) {
     setValues((previous) => ({ ...previous, [name]: value }))
     setErrors((previous) => ({ ...previous, [name]: undefined }))
+    setFlags((previous) => ({ ...previous, [name]: false }))
     setSubmitError('')
     if (name === 'reference') setDuplicates(null)
   }
@@ -100,7 +108,8 @@ export default function TransactionForm({ type }) {
 
   function validateAll() {
     const next = {}
-    const reference = withReference ? validateReference(values.reference) : ''
+    // Required for a cash-out. For a cash-in it is optional, but must look right when it is filled in.
+    const reference = withReference || hasReferenceValue ? validateReference(values.reference) : ''
     const amount = validateAmount(values.amount)
     const name = validateName(values.name)
     const notes = validateNotes(values.notes)
@@ -120,6 +129,9 @@ export default function TransactionForm({ type }) {
     setErrors({})
     setDuplicates(null)
     setAdjustTime(false)
+    setReceipt(null)
+    setFlags({})
+    setShowReference(false)
     submissionKeyRef.current = createSubmissionKey() // next record = new key
     ;(withReference ? referenceRef : amountRef).current?.focus()
   }
@@ -131,7 +143,7 @@ export default function TransactionForm({ type }) {
     setSubmitError('')
 
     try {
-      if (withReference && !skipDuplicateCheck) {
+      if (hasReferenceValue && !skipDuplicateCheck) {
         const matches = await findDuplicateReference(values.reference)
         if (matches.length > 0) {
           setDuplicates(matches)
@@ -142,7 +154,7 @@ export default function TransactionForm({ type }) {
       const { transaction } = await createTransaction(
         {
           type,
-          referenceNumber: withReference ? values.reference : null,
+          referenceNumber: hasReferenceValue ? values.reference : null,
           amount: parseMoney(values.amount),
           name: values.name,
           notes: values.notes,
@@ -169,6 +181,52 @@ export default function TransactionForm({ type }) {
       submittingRef.current = false
       setSubmitting(false)
     }
+  }
+
+  // The scanner read a receipt: fill in the form. Nothing is saved until the person presses Save.
+  function applyScan({ fields, thumb }) {
+    const next = {}
+    const unsure = {}
+    if (fields.reference) {
+      next.reference = fields.reference.value
+      unsure.reference = !fields.reference.confident
+    }
+    if (fields.amount) {
+      next.amount = String(fields.amount.value)
+      unsure.amount = !fields.amount.confident
+    }
+    if (fields.name) next.name = fields.name.value
+
+    setValues((previous) => ({ ...previous, ...next }))
+    setFlags(unsure)
+    setErrors({})
+    setSubmitError('')
+    setDuplicates(null)
+    if (fields.reference) setShowReference(true)
+    setReceipt({
+      date: fields.date?.date ?? null,
+      time: fields.date?.time ?? null,
+      ambiguous: fields.date?.ambiguous ?? false,
+      direction: fields.direction,
+      thumb,
+    })
+    if (fields.found > 0) toast.info('Receipt read. Please check the details, then save.')
+  }
+
+  function clearScan() {
+    setReceipt(null)
+    setFlags({})
+    setValues(EMPTY)
+    setErrors({})
+    setDuplicates(null)
+  }
+
+  // Owner only: record the transaction with the date and time printed on the receipt.
+  function useReceiptTime() {
+    if (!receipt?.date) return
+    setDateValue(receipt.date)
+    setTimeValue(receipt.time ?? getManilaNowParts().time)
+    setAdjustTime(true)
   }
 
   function handleSubmit(event) {
@@ -234,12 +292,22 @@ export default function TransactionForm({ type }) {
           </div>
         </div>
 
-        {withReference ? (
+        <ReceiptScanner type={type} onResult={applyScan} onClear={clearScan} disabled={submitting} />
+        <ReceiptCheck receipt={receipt} type={type} isAdmin={isAdmin} onUseDateTime={useReceiptTime} />
+
+        {referenceVisible ? (
           <>
         <FormField
           id={id('reference')}
           label="Reference number"
-          hint="Copy it from the GCash receipt. Leading zeros are kept."
+          optional={!withReference}
+          hint={
+            flags.reference
+              ? 'Read from the receipt and not fully sure. Please check it.'
+              : withReference
+                ? 'Scanned from the receipt, or copy it. Leading zeros are kept.'
+                : 'Filled in by the scanner. Leave it blank if you do not have it.'
+          }
           error={errors.reference}
         >
           <input
@@ -255,7 +323,7 @@ export default function TransactionForm({ type }) {
             onBlur={() => {
               if (values.reference.trim()) setField('reference', normalizeReference(values.reference))
             }}
-            className={`${inputClass(Boolean(errors.reference))} font-mono tracking-wide`}
+            className={`${inputClass(Boolean(errors.reference), flags.reference)} font-mono tracking-wide`}
             placeholder="0000 000 000000"
           />
         </FormField>
@@ -267,8 +335,8 @@ export default function TransactionForm({ type }) {
               This reference number was already recorded.
             </p>
             <ul className="mt-2 space-y-1.5">
-              {duplicates.map((match) => (
-                <li key={match.id} className="rounded-lg bg-white/70 px-2.5 py-2">
+              {duplicates.map((match, index) => (
+                <li key={match.id ?? `${match.transactionTimestamp}-${index}`} className="rounded-lg bg-white/70 px-2.5 py-2">
                   <p className="font-medium">
                     {match.type === 'cash_in' ? 'Cash In' : 'Cash Out'} · {formatPeso(match.amount)}
                   </p>
@@ -312,11 +380,26 @@ export default function TransactionForm({ type }) {
           </>
         ) : (
           <p className="rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
-            No reference number is needed for a cash-in. Enter the amount below.
+            No reference number is needed for a cash-in. Scan the receipt to fill it in, or just enter the amount.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setShowReference(true)
+                setTimeout(() => referenceRef.current?.focus(), 0)
+              }}
+              className="font-semibold text-emerald-700 underline"
+            >
+              Add a reference number
+            </button>
           </p>
         )}
 
-        <FormField id={id('amount')} label="Amount" error={errors.amount}>
+        <FormField
+          id={id('amount')}
+          label="Amount"
+          error={errors.amount}
+          hint={flags.amount ? 'Read from the receipt and not fully sure. Please check it.' : undefined}
+        >
           <div className="relative">
             <span
               aria-hidden="true"
@@ -332,7 +415,7 @@ export default function TransactionForm({ type }) {
               autoComplete="off"
               value={values.amount}
               onChange={(event) => setField('amount', event.target.value.replace(/[^\d.,]/g, ''))}
-              className={`${inputClass(Boolean(errors.amount))} min-h-14 pl-11 text-2xl font-bold tabular-nums`}
+              className={`${inputClass(Boolean(errors.amount), flags.amount)} min-h-14 pl-11 text-2xl font-bold tabular-nums`}
               placeholder="0.00"
             />
           </div>

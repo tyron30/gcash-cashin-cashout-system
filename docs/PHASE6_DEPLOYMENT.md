@@ -31,7 +31,7 @@ npm install
 npm run preflight
 ```
 
-It runs the 156 tests, the contrast check, the production build, and the security scan, then prints
+It runs the 206 tests, the contrast check, the production build, and the security scan, then prints
 **GO** or **NO-GO**. Do not continue on NO-GO. Send me the red text instead.
 
 (This is also the first full production build of the project. If it fails, that is exactly why it exists.)
@@ -123,6 +123,9 @@ vercel env add VITE_SUPABASE_URL production
 vercel env add VITE_SUPABASE_PUBLISHABLE_KEY production
 vercel --prod
 ```
+
+### The receipt scanner needs nothing extra
+The build copies the scanner's reading files into the site automatically (this is why the build runs `npm install` first). `npm run verify:deploy` confirms they are live. If it says they are missing, redeploy.
 
 ### Two things that trip people up
 - **Variables are baked in when the site is BUILT.** If you add or change them, you must **redeploy** (Deployments -> the latest -> Redeploy). Changing a variable alone does nothing.

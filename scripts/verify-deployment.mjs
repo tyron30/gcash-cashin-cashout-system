@@ -52,7 +52,7 @@ try {
 
   const h = (name) => res.headers.get(name) ?? ''
   const csp = h('content-security-policy')
-  csp.includes("default-src 'self'") && csp.includes("frame-ancestors 'none'") && !csp.includes('unsafe-eval')
+  csp.includes("default-src 'self'") && csp.includes("frame-ancestors 'none'") && !/'unsafe-eval'/.test(csp)
     ? line('PASS', 'Content-Security-Policy is strict')
     : line('FAIL', 'Content-Security-Policy is missing or too loose', csp || '(no header)')
   h('x-frame-options').toUpperCase() === 'DENY' ? line('PASS', 'Cannot be embedded in other sites') : line('FAIL', 'X-Frame-Options is not DENY')
@@ -65,6 +65,19 @@ try {
   line('FAIL', 'Could not load the site', error.message)
   console.log(`\n${failed} failed.`)
   process.exit(1)
+}
+
+// 2b) The receipt scanner files must be served by the site itself
+try {
+  const res = await get('/ocr/manifest.json')
+  const manifest = res.status === 200 ? await res.json() : null
+  const worker = manifest ? await get(`/ocr/${manifest.worker}`, { method: 'HEAD' }) : null
+  const lang = manifest ? await get(`/ocr/${manifest.lang}`, { method: 'HEAD' }) : null
+  manifest && worker.status === 200 && lang.status === 200
+    ? line('PASS', 'Receipt scanner files are installed on the site')
+    : line('FAIL', 'Receipt scanner files are missing', 'The build must run "npm install" first so the scanner files can be copied.')
+} catch (error) {
+  line('FAIL', 'Could not check the receipt scanner files', error.message)
 }
 
 // 3) Deep links and refresh must work (single-page app rewrite)

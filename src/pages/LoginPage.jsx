@@ -130,6 +130,9 @@ export default function LoginPage() {
 
         <p className="mt-4 text-center text-xs text-slate-600">
           Forgot your password? Ask the store owner to reset it.
+          Demo Account: 
+          admin@gmail.com
+          admin123
         </p>
       </div>
     </div>

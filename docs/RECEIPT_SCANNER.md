@@ -29,11 +29,44 @@ After scanning:
 Staff cannot change the saved time (it is always the real time of saving). The owner sees a button to record the
 transaction with the receipt's date and time instead.
 
+## The receipt picture is saved as proof
+
+When you press Save, the receipt picture is saved **together with the transaction**, as supporting evidence.
+Either both are saved or neither is.
+
+- Open any transaction to see its **Receipt picture** (tap it to enlarge). A small paperclip in the lists shows which records have one.
+- It is a clear colour copy, shrunk to a few hundred KB, with a **fingerprint** (SHA-256) so any later change would be noticeable.
+- **It can never be edited or deleted**, not even by the owner. Cancelling a transaction keeps its picture.
+- Who can see it: exactly the people who can open that transaction (staff: today's transactions only; owner: everything).
+- Forgot to scan? On the transaction, tap **Add a receipt picture**. Staff can do this for their own transaction from today; the owner for any. A picture can be added **once** and never replaced.
+- If a picture is refused (too big, not a real photo/screenshot), the transaction is **not** saved, so you never end up with half a record.
+
 ## Privacy
 
-- The picture is read **on the device itself**. It is **not uploaded, not saved, and not sent to any company**.
-- Mobile numbers on the receipt are **ignored and never kept**.
-- Only the details you confirm and save are stored (reference number, amount, name, time).
+- The picture is **read on the device itself** (nothing is sent to any scanning company).
+- Only when you press Save is the picture stored, in your own database, behind the same access rules as the transactions.
+- The saved picture shows whatever is on the receipt, which can include a partly hidden mobile number. The system itself **never copies mobile numbers into any field**.
+
+## Storage space (please read)
+
+Each picture takes roughly **60-250 KB**. At about 30 transactions a day that is roughly **1-2 GB a year**.
+The free Supabase plan includes 500 MB of database space, so on the free plan it fills up within months, and a paid plan
+includes much more. Check your usage any time:
+
+```sql
+select pg_size_pretty(pg_total_relation_size('public.transaction_receipts')) as receipts_size,
+       count(*) as receipts
+from public.transaction_receipts;
+```
+
+Also check **Supabase -> Settings -> Usage**. If space becomes a problem, tell me: the pictures can be moved into Supabase file
+storage (more room), or older ones can be exported for the owner's own archive.
+
+## Names
+
+The scanner reads a name when the receipt labels it ("Sent to", "from", "Recipient") **and also when it is just printed on its
+own line**, as on most GCash receipts, usually right above the mobile number (like `JU**** DE**`). A name found without a label
+is a guess, so the Customer name box turns yellow and says "Please check it". Mobile numbers are ignored.
 
 ## Tips for a good scan
 

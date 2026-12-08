@@ -31,7 +31,7 @@ npm install
 npm run preflight
 ```
 
-It runs the 206 tests, the contrast check, the production build, and the security scan, then prints
+It runs the 235 tests, the contrast check, the production build, and the security scan, then prints
 **GO** or **NO-GO**. Do not continue on NO-GO. Send me the red text instead.
 
 (This is also the first full production build of the project. If it fails, that is exactly why it exists.)

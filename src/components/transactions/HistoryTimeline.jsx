@@ -4,6 +4,7 @@ const ACTION_LABELS = {
   created: 'Recorded',
   edited: 'Edited',
   voided: 'Cancelled',
+  receipt: 'Receipt picture added',
 }
 
 // Change history. Shown to the owner only.

@@ -16,6 +16,7 @@ const ACTION_LABELS = {
   'transaction.created': 'Transaction recorded',
   'transaction.updated': 'Transaction edited',
   'transaction.voided': 'Transaction cancelled',
+  'transaction.receipt_attached': 'Receipt picture added',
   'closing.draft_saved': 'End-of-day count saved',
   'closing.closed': 'Day closed',
   'closing.reopened': 'Day reopened',

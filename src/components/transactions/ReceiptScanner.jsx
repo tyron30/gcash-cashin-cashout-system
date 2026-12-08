@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { Camera, CircleCheck, Upload, X } from 'lucide-react'
+import { Camera, CircleCheck, Paperclip, TriangleAlert, Upload, X } from 'lucide-react'
 import { scanReceipt } from '../../services/receiptScanner'
+import { dataUrlBytes, formatBytes } from '../../utils/receiptImage'
 import { describeProgress } from '../../utils/scanSupport'
 import Button from '../common/Button'
 
@@ -125,6 +126,17 @@ export default function ReceiptScanner({ type, onResult, onClear, disabled }) {
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
+          {last.evidence ? (
+            <p className="flex items-start gap-1.5 text-xs font-medium text-slate-700">
+              <Paperclip className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              This receipt picture ({formatBytes(dataUrlBytes(last.evidence))}) will be saved with the transaction as proof.
+            </p>
+          ) : (
+            <p className="flex items-start gap-1.5 text-xs font-medium text-amber-900">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              {last.evidenceProblem || 'The picture could not be prepared, so it will NOT be saved.'} You can add it later from the transaction.
+            </p>
+          )}
           <p className="text-xs text-slate-600">Always check the details below before saving. The scanner can make mistakes.</p>
           <details className="text-xs text-slate-600">
             <summary className="cursor-pointer font-semibold text-slate-700">Show what the scanner read</summary>

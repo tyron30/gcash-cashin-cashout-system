@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Paperclip } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { formatPeso, formatPesoCompact } from '../../utils/currency'
 import { formatDateTime, formatShortDate, formatTime } from '../../utils/date'
@@ -35,7 +35,12 @@ function TransactionCard({ transaction, showDate, userId }) {
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold leading-tight">{typeTitle(transaction.type)}</p>
+          <p className="flex items-center gap-1.5 truncate text-base font-bold leading-tight">
+            {typeTitle(transaction.type)}
+            {transaction.hasReceipt && (
+              <Paperclip className="size-3.5 shrink-0 text-slate-500" aria-label="Has a receipt picture" />
+            )}
+          </p>
           <p className="truncate text-xs text-slate-600">
             <span className={transaction.name ? undefined : 'italic'}>{transaction.name || 'No name'}</span>
             {' · '}
@@ -103,7 +108,12 @@ function TransactionTable({ transactions, showDate, userId }) {
                   {transaction.referenceNumber ?? <span className="font-sans text-slate-500">None (cash-in)</span>}
                 </td>
                 <td className="px-4 py-3">
-                  <TransactionTypeBadge type={transaction.type} />
+                  <span className="inline-flex items-center gap-1.5">
+                    <TransactionTypeBadge type={transaction.type} />
+                    {transaction.hasReceipt && (
+                      <Paperclip className="size-3.5 text-slate-500" aria-label="Has a receipt picture" />
+                    )}
+                  </span>
                 </td>
                 <td className="px-4 py-3">{transaction.name || <NoName />}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-slate-600">{whoRecorded(transaction, userId)}</td>

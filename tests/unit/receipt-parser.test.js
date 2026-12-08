@@ -80,6 +80,59 @@ describe('messy scan output', () => {
   })
 })
 
+describe('names with no label (the usual GCash receipt)', () => {
+  it('the masked name sits on its own line under the header, above the mobile number', () => {
+    const result = parseReceipt([
+      'Express Send',
+      'Sent via GCash',
+      'JU**** DE**',
+      '+63 917 *** 4567',
+      'Amount 500.00',
+      'Total Amount Sent PHP 500.00',
+      'Ref No. 7034 187 429812',
+      'Oct 22, 2026 3:39 PM',
+    ])
+    assert.equal(result.name.value, 'JU**** DE**')
+    assert.equal(result.name.confident, false) // a guess: the form asks the person to check it
+  })
+  it('name and mobile number on the same row', () => {
+    assert.equal(parseReceipt(['RU** Y. 0917 *** 4567', 'Amount 100.00']).name.value, 'RU** Y.')
+  })
+  it('asterisks printed as other marks, and an icon mark in front', () => {
+    assert.equal(parseReceipt(['Sent via GCash', '© JU°°°° DE°°', '09XX XXX 1234']).name.value, 'JU**** DE**')
+    assert.equal(parseReceipt(['Sent via GCash', 'MA### SA####', '+63 998 *** 1111']).name.value, 'MA*** SA****')
+  })
+  it('a plain name right next to the mobile number', () => {
+    assert.equal(parseReceipt(['Sent via GCash', 'Juan Dela Cruz', '+63 917 123 4567']).name.value, 'Juan Dela Cruz')
+  })
+  it('a label still wins over a guess, and is marked sure', () => {
+    const result = parseReceipt(['Sent via GCash', 'AN** BA**', 'Recipient: JU**** DE**', '+63 917 *** 4567'])
+    assert.equal(result.name.value, 'JU**** DE**')
+    assert.equal(result.name.confident, true)
+  })
+  it('"from" at the end of a row, name on the next row', () => {
+    const result = parseReceipt(['You have received PHP 500.00 of GCash from', 'JU** DE** with mobile number 0917 123 4567'])
+    assert.equal(result.name.value, 'JU** DE**')
+  })
+  it('does not mistake headings, labels, dates, amounts or references for a name', () => {
+    const rows = ['Transaction Receipt', 'Sent via GCash', 'Amount 500.00', 'Total Amount Sent PHP 500.00', 'Ref No. 7034 187 429812', 'Oct 22, 2026 3:39 PM', 'Share Receipt', 'Back to Home', 'Available Balance']
+    assert.equal(parseReceipt(rows).name, null)
+  })
+  it('a reference number is never taken for a mobile number (so it cannot make a name look likely)', () => {
+    assert.equal(parseReceipt(['Sent via GCash', 'Ref No. 9560 418 827193', 'Done']).name, null)
+  })
+  it('a masked name is recognised even with no heading and no phone number nearby', () => {
+    assert.equal(parseReceipt(['JU**** DE**', 'Amount 100.00']).name.value, 'JU**** DE**')
+    assert.equal(parseReceipt(['RU** Y.', 'Amount 100.00']).name.value, 'RU** Y.')
+  })
+  it('but a plain unmasked name with nothing around it is NOT guessed (too risky)', () => {
+    assert.equal(parseReceipt(['JUAN DELA CRUZ', 'Amount 100.00']).name, null)
+  })
+  it('a plain unmasked word on its own is not a name', () => {
+    assert.equal(parseReceipt(['Hello', 'Amount 100.00']).name, null)
+  })
+})
+
 describe('amounts: the plain Amount beats the total, and fees/balances are ignored', () => {
   it('Amount 500 with a transfer fee in the total', () => {
     const result = parseReceipt(['Amount 500.00', 'Service Fee 10.00', 'Total Amount Sent PHP 510.00'])

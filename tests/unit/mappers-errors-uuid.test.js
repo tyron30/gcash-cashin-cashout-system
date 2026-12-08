@@ -39,6 +39,16 @@ describe('mapTransaction', () => {
     assert.equal(t.feeAmount, 0)
     assert.equal(t.totalAmount, 100)
   })
+  it('knows whether a receipt picture was saved', () => {
+    assert.equal(mapTransaction({ ...row, has_receipt: true }).hasReceipt, true)
+    assert.equal(mapTransaction({ ...row, has_receipt: false }).hasReceipt, false)
+    assert.equal(mapTransaction(row).hasReceipt, false)
+  })
+  it('adding a receipt shows in the history', () => {
+    const entry = mapHistoryEntry({ id: '9', action: 'transaction.receipt_attached', created_at: 't', actor_name: 'Ana' })
+    assert.equal(entry.action, 'receipt')
+    assert.equal(entry.note, 'Receipt picture saved.')
+  })
   it('a cash-in has no reference number (null, never the text "null")', () => {
     const t = mapTransaction({ ...row, transaction_type: 'cash_in', reference_number: null })
     assert.equal(t.referenceNumber, null)

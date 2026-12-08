@@ -19,7 +19,7 @@ After changing `.env`, stop (Ctrl + C) and start again.
 - Never put the Supabase secret / service_role key in this project.
 
 ## Checks
-    npm test                 # 206 automated checks
+    npm test                 # 235 automated checks
     npm run build            # does it compile?
     npm run check:security   # secrets / risky code scan (after build)
     npm run check:contrast   # accessibility colour contrast
@@ -64,3 +64,7 @@ Take a photo or upload a screenshot on the Cash In / Cash Out screens and the re
 receipt time fill in. The picture is read on the device and never uploaded or saved. See `docs/RECEIPT_SCANNER.md`.
 Needs the migration `20261014001000_cash_in_optional_reference.sql` (cash-in reference) and `npm install`
 (the scanner files are copied in automatically).
+
+## Receipt pictures as evidence
+The receipt you scan or upload is saved with the transaction as supporting evidence (it can never be changed or deleted).
+Needs the migration `20261014001100_receipt_evidence.sql`. See `docs/RECEIPT_SCANNER.md`, including the **storage space** note.

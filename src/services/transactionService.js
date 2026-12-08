@@ -161,9 +161,15 @@ export async function createTransaction(input, viewer) {
       p_transaction_timestamp: input.transactionTimestamp || null,
       p_client_request_id: input.submissionKey || null,
       p_expected_fee: input.expectedFee ?? null, // the fee the screen showed; the database refuses if it changed
+      // The receipt picture is saved in the same step as the transaction. Only sent when there IS one,
+      // so saving still works on a database that has not been given the receipt step yet.
+      ...(input.receiptImage ? { p_receipt: input.receiptImage } : {}),
     }),
   )
-  return { transaction: mapTransaction(data, viewer?.fullName), alreadySaved: false }
+  return {
+    transaction: { ...mapTransaction(data, viewer?.fullName), hasReceipt: Boolean(input.receiptImage) },
+    alreadySaved: false,
+  }
 }
 
 export async function updateTransaction(id, changes, reason, viewer) {
@@ -186,4 +192,36 @@ export async function updateTransaction(id, changes, reason, viewer) {
 export async function voidTransaction(id, reason, viewer) {
   const { data } = await call(supabase.rpc('void_transaction', { p_id: id, p_reason: reason }))
   return mapTransaction(data, viewer?.fullName)
+}
+
+// The saved receipt picture of a transaction (null if there is none). Only people who can open
+// the transaction can read it: the database applies the same rule.
+export async function getTransactionReceipt(id) {
+  let data
+  try {
+    ;({ data } = await call(
+      supabase
+        .from('transaction_receipts')
+        .select('image_data, sha256, size_bytes, created_at, saver:profiles!transaction_receipts_created_by_fkey(full_name)')
+        .eq('transaction_id', id)
+        .maybeSingle(),
+    ))
+  } catch (error) {
+    // Before the receipt database step has been run there is simply no picture to show.
+    if (/transaction_receipts/i.test(error.message ?? '')) return null
+    throw error
+  }
+  if (!data) return null
+  return {
+    image: data.image_data,
+    sha256: data.sha256,
+    sizeBytes: data.size_bytes,
+    savedAt: data.created_at,
+    savedBy: data.saver?.full_name ?? 'Unknown',
+  }
+}
+
+// Adds a picture to an existing transaction (once only; it can never be replaced).
+export async function attachReceipt(id, dataUrl) {
+  await call(supabase.rpc('attach_receipt', { p_transaction_id: id, p_receipt: dataUrl }))
 }

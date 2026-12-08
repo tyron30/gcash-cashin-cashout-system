@@ -267,8 +267,12 @@ export function checkReceiptAge(date, time, nowMs = Date.now()) {
 // ---------------------------------------------------------------------------
 // 5) Customer name (masked names are normal, like JU**** DE**)
 // ---------------------------------------------------------------------------
+// Scanners often print the asterisks of a masked name as some other mark.
+const MASK_LOOKALIKES = /[•·∗＊✱°×#~^"“”]/g
+
 function cleanName(raw) {
-  let text = String(raw ?? '').replace(/[•·∗＊✱°×]/g, '*')
+  let text = String(raw ?? '').replace(MASK_LOOKALIKES, '*')
+  text = text.replace(/^[^A-Za-z*]+/, '') // leftover icon marks in front of the name
   text = text.split(/\s+(?:w\/|with\b|mobile\b|number\b|your\b|ref\b|via\b)/i)[0]
   const digitAt = text.search(/[\d+]/)
   if (digitAt >= 0) text = text.slice(0, digitAt)
@@ -278,24 +282,75 @@ function cleanName(raw) {
   return text
 }
 
+// Rows that say "Name: ..." / "Sent to ..." / "... received ... from ...".
 const NAME_PATTERNS = [
-  /\breceived\b.*?\bfrom\s+(.+)$/i, // You have received PHP 500.00 of GCash from JU**** DE**
-  /\bsent\s+to\s*[:\-]?\s*(.*)$/i,
+  /\breceived\b.*?\bfrom\b\s*(.*)$/i, // You have received PHP 500.00 of GCash from JU**** DE**
+  /\bsent\s+to\b\s*[:\-]?\s*(.*)$/i,
   /^(?:recipient|receiver|beneficiary)(?:\s+name)?\s*[:\-]?\s*(.*)$/i,
   /^sender(?:\s+name)?\s*[:\-]?\s*(.*)$/i,
   /^(?:from|to|name)\s*[:\-]\s*(.*)$/i,
 ]
 
-function extractName(rows) {
+function labelledName(rows) {
   for (let i = 0; i < rows.length; i += 1) {
     for (const pattern of NAME_PATTERNS) {
       const match = rows[i].match(pattern)
       if (!match) continue
       const name = cleanName(match[1]) ?? (match[1].trim() === '' ? cleanName(rows[i + 1]) : null)
-      if (name) return { value: name }
+      if (name) return name
     }
   }
   return null
+}
+
+// ---- Names with NO label ----------------------------------------------------
+// GCash shows the other person's masked name on its own line (like "JU**** DE**"),
+// usually just above the mobile number. We look for rows shaped like a name.
+const HEADER_ROW = /\b(?:sent via gcash|express send|send money|you sent|sent to gcash)\b/i
+
+const NOT_A_NAME = new Set(
+  (
+    'amount total ref reference no number balance fee fees charge gcash sent send received receive transaction transactions ' +
+    'details receipt date time mobile php message msg bank wallet account done share save successful thank you express via ' +
+    'payment cash to from recipient receiver sender name with your new available of the and in out free transfer instapay ' +
+    'pesonet for email help back home ok close view history status paid'
+  ).split(' '),
+)
+
+// +63 917 *** 4567, 0917 123 4567, 09XX XXX 1234 (but never a 13-digit reference number)
+function isPhoneRow(row) {
+  if (!row) return false
+  const compact = row.replace(/[\s-]/g, '')
+  return /(?:\+63|63|0)9[\dxX*•]{9}(?!\d)/.test(compact) || /(?<!\d)9[\dxX*•]{9}(?!\d)/.test(compact)
+}
+
+function unlabelledName(rows) {
+  let best = null
+  rows.forEach((row, index) => {
+    const name = cleanName(row)
+    if (!name) return
+
+    const words = name.split(/\s+/)
+    if (words.length > 5 || name.length > 45) return
+    if (words.some((word) => NOT_A_NAME.has(word.toLowerCase().replace(/[.,]/g, '')))) return
+
+    let score = 0
+    if (name.includes('*')) score += 3 // masked, the usual GCash look
+    if (/^[A-Z*.' -]+$/.test(name)) score += 1 // ALL CAPS
+    if (words.length >= 2) score += 1
+    if (HEADER_ROW.test(rows[index - 1] ?? '')) score += 2 // right under "Sent via GCash"
+    if (isPhoneRow(row) || isPhoneRow(rows[index - 1]) || isPhoneRow(rows[index + 1])) score += 2 // next to the mobile number
+
+    if (score >= 3 && (!best || score > best.score)) best = { name, score }
+  })
+  return best?.name ?? null
+}
+
+function extractName(rows) {
+  const labelled = labelledName(rows)
+  if (labelled) return { value: labelled, confident: true }
+  const guessed = unlabelledName(rows)
+  return guessed ? { value: guessed, confident: false } : null
 }
 
 // ---------------------------------------------------------------------------

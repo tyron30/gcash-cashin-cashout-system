@@ -18,6 +18,7 @@ export function mapTransaction(row, staffNameOverride) {
     status: row.status,
     voidReason: row.void_reason ?? null,
     staffName: staffNameOverride ?? row.staff_name ?? row.staff?.full_name ?? 'Unknown',
+    hasReceipt: Boolean(row.has_receipt),
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -49,9 +50,12 @@ function sameInstant(a, b) {
 
 // Audit-log row -> the "change history" entry shown on the details page.
 export function mapHistoryEntry(entry) {
-  const action = { 'transaction.created': 'created', 'transaction.updated': 'edited', 'transaction.voided': 'voided' }[
-    entry.action
-  ]
+  const action = {
+    'transaction.created': 'created',
+    'transaction.updated': 'edited',
+    'transaction.voided': 'voided',
+    'transaction.receipt_attached': 'receipt',
+  }[entry.action]
   if (!action) return null
 
   const result = {
@@ -59,7 +63,7 @@ export function mapHistoryEntry(entry) {
     at: entry.created_at,
     by: entry.actor_name ?? 'Unknown',
     action,
-    note: action === 'created' ? 'Transaction recorded.' : entry.reason,
+    note: action === 'created' ? 'Transaction recorded.' : action === 'receipt' ? 'Receipt picture saved.' : entry.reason,
   }
 
   if (action === 'edited') {

@@ -3,6 +3,7 @@
 // Its files are served from this website's own /ocr folder (see scripts/copy-ocr-assets.mjs).
 
 import { parseReceipt, rowsFromText, rowsFromWords } from '../utils/receiptParser'
+import { EVIDENCE_STEPS, EVIDENCE_TARGET_CHARS, evidenceSize, isValidReceiptDataUrl } from '../utils/receiptImage'
 import { preprocessPixels, targetScale } from '../utils/scanSupport'
 
 const OCR_BASE = '/ocr'
@@ -69,6 +70,23 @@ async function loadBitmap(file) {
   })
 }
 
+// The colour picture that gets SAVED with the transaction as evidence: readable, but small.
+function makeEvidence(sourceCanvas) {
+  const { width, height } = evidenceSize(sourceCanvas.width, sourceCanvas.height)
+  for (const step of EVIDENCE_STEPS) {
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(width * step.scale))
+    canvas.height = Math.max(1, Math.round(height * step.scale))
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height)
+    const data = canvas.toDataURL('image/jpeg', step.quality)
+    if (data.length <= EVIDENCE_TARGET_CHARS && isValidReceiptDataUrl(data)) return data
+  }
+  throw new Error('That picture is too detailed to save. Try a simpler photo, or a screenshot.')
+}
+
 // Draws the picture on a canvas at a good size, with a white background, ready for reading.
 async function prepareCanvas(file) {
   const bitmap = await loadBitmap(file)
@@ -85,6 +103,15 @@ async function prepareCanvas(file) {
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close?.()
 
+  // Keep a clean colour copy BEFORE the picture is made grey for reading.
+  let evidence = null
+  let evidenceProblem = ''
+  try {
+    evidence = makeEvidence(canvas)
+  } catch (error) {
+    evidenceProblem = error.message
+  }
+
   // A small picture to show the person what was scanned (a data: image, never uploaded).
   const thumbScale = Math.min(1, 160 / Math.max(canvas.width, canvas.height))
   const thumbCanvas = document.createElement('canvas')
@@ -97,7 +124,7 @@ async function prepareCanvas(file) {
   preprocessPixels(pixels.data, canvas.width, canvas.height)
   context.putImageData(pixels, 0, 0)
 
-  return { canvas, thumb }
+  return { canvas, thumb, evidence, evidenceProblem }
 }
 
 export function validateScanFile(file) {
@@ -114,7 +141,7 @@ export async function scanReceipt(file, { onProgress } = {}) {
 
   progressHandler = onProgress ?? null
   try {
-    const { canvas, thumb } = await prepareCanvas(file)
+    const { canvas, thumb, evidence, evidenceProblem } = await prepareCanvas(file)
 
     let worker
     try {
@@ -137,8 +164,28 @@ export async function scanReceipt(file, { onProgress } = {}) {
       rows: useWords ? wordRows : textRows,
       text: data.text ?? '',
       thumb,
+      evidence, // the picture to save with the transaction (a data: address), or null
+      evidenceProblem,
     }
   } finally {
     progressHandler = null
   }
+}
+
+// For adding a receipt picture to a transaction later (no reading needed).
+export async function prepareEvidenceFromFile(file) {
+  const problem = validateScanFile(file)
+  if (problem) throw new Error(problem)
+  const bitmap = await loadBitmap(file)
+  const width = bitmap.width ?? bitmap.naturalWidth
+  const height = bitmap.height ?? bitmap.naturalHeight
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, width)
+  canvas.height = Math.max(1, height)
+  const context = canvas.getContext('2d')
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(bitmap, 0, 0)
+  bitmap.close?.()
+  return makeEvidence(canvas)
 }

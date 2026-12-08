@@ -12,7 +12,7 @@ const code = sql.replace(/--[^\n]*/g, '') // ignore comments
 // Functions that must NOT be callable by the app (internal helpers and triggers).
 const INTERNAL = new Set([
   'assert_admin', 'store_timezone', 'normalize_reference', 'write_audit_log', 'validate_transaction_fields',
-  'validate_transaction_input', 'fee_for_amount', 'set_updated_at', 'prevent_modification', 'handle_new_user', 'guard_profile_changes', 'set_business_date',
+  'validate_transaction_input', 'fee_for_amount', 'validate_receipt_image', 'store_receipt', 'set_updated_at', 'prevent_modification', 'handle_new_user', 'guard_profile_changes', 'set_business_date',
   'protect_transaction_fields', 'enforce_open_business_day',
 ])
 
@@ -32,7 +32,7 @@ const uniqueFunctions = [...new Set(functions)]
 
 describe('database security rules (static check of the SQL files)', () => {
   it('finds the expected tables', () => {
-    assert.deepEqual(tables.sort(), ['audit_logs', 'daily_closings', 'fee_tiers', 'profiles', 'store_settings', 'transactions'])
+    assert.deepEqual(tables.sort(), ['audit_logs', 'daily_closings', 'fee_tiers', 'profiles', 'store_settings', 'transaction_receipts', 'transactions'])
   })
 
   it('every table has Row Level Security enabled', () => {
@@ -56,7 +56,7 @@ describe('database security rules (static check of the SQL files)', () => {
   })
 
   it('money tables have NO write policies and no write permissions', () => {
-    for (const table of ['transactions', 'audit_logs', 'daily_closings', 'store_settings', 'fee_tiers']) {
+    for (const table of ['transactions', 'audit_logs', 'daily_closings', 'store_settings', 'fee_tiers', 'transaction_receipts']) {
       assert.ok(!new RegExp(`create policy \\w+\\s+on public\\.${table} for (insert|update|delete|all)`).test(code), table)
       assert.ok(!new RegExp(`grant[^;]*(insert|update|delete|all)[^;]*on public\\.${table}`, 'i').test(code), table)
     }
@@ -175,6 +175,44 @@ describe('database security rules (static check of the SQL files)', () => {
     assert.match(validate, /p_type = 'cash_out' and v_key !~ '\^\[A-Z0-9\]\{8,20\}\$'/)
     assert.match(validate, /p_type = 'cash_in' and v_key <> '' and v_key !~/)
     assert.match(functionBlock('create_transaction'), /v_ref\s+text := nullif\(public\.normalize_reference\(p_reference_number\), ''\)/)
+  })
+
+  it('EVERY picture-type rule in the database allows exactly PNG, JPEG and WebP (never SVG)', () => {
+    // Only the allow-lists (the ones with alternatives), not the line that merely reads the type back out.
+    const rules = [...code.matchAll(/data:image\/\(([^)]*\|[^)]*)\)/g)].map((m) => m[1])
+    assert.ok(rules.length >= 4, 'the logo and receipt rules (table check + function) should all be found')
+    for (const rule of rules) assert.equal(rule, 'png|jpeg|webp')
+  })
+
+  it('receipt pictures: same visibility as the transaction, never changed or removed, checked by the database', () => {
+    assert.match(code, /create policy transaction_receipts_select\s+on public\.transaction_receipts for select to authenticated/)
+    assert.match(code, /using \(exists \(select 1 from public\.transactions t where t\.id = transaction_receipts\.transaction_id\)\)/)
+    assert.match(code, /grant select on public\.transaction_receipts to authenticated/)
+    assert.match(code, /create trigger transaction_receipts_no_change\s+before update or delete on public\.transaction_receipts/)
+    assert.match(code, /create trigger transaction_receipts_no_truncate/)
+    const validate = functionBlock('validate_receipt_image')
+    assert.match(validate, /\\x89504e47/)
+    assert.match(validate, /\\xffd8ff/)
+    assert.match(validate, /\\x57454250/)
+    assert.match(validate, /400000/)
+    assert.ok(!/svg/i.test(validate.match(/data:image\/\(([^)]*)\)/)[1]), 'SVG pictures are refused')
+    assert.match(functionBlock('store_receipt'), /sha256\(v_bytes\)/) // the fingerprint
+  })
+
+  it('receipts are saved in the SAME step as the transaction, and a bad picture stops the whole save', () => {
+    const create = functionBlock('create_transaction')
+    assert.match(create, /p_receipt text default null/)
+    assert.match(create, /perform public\.validate_receipt_image\(p_receipt\)/)
+    assert.match(create, /public\.store_receipt\(v_row\.id, p_receipt\)/)
+    // the picture is validated BEFORE the transaction row is inserted
+    assert.ok(create.indexOf('validate_receipt_image') < create.indexOf('insert into public.transactions'))
+  })
+
+  it('attaching a receipt later: staff only to their own transaction from today, the owner any, once only', () => {
+    const attach = functionBlock('attach_receipt')
+    assert.match(attach, /v_tx\.created_by <> auth\.uid\(\) or v_tx\.business_date <> public\.current_business_date\(\)/)
+    assert.match(attach, /public\.is_admin\(\)/)
+    assert.match(attach, /already has a receipt picture/)
   })
 
   it('the reference number rule: required for cash-out only, enforced by the database', () => {

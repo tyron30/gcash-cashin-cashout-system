@@ -128,31 +128,9 @@ export default function LoginPage() {
           </Button>
         </form>
 
-       <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-  <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-800">
-    <Info className="size-4" aria-hidden="true" />
-    Demo Account
-  </div>
-
-  <div className="space-y-1 text-sm text-slate-700">
-    <p>
-      <span className="font-medium">Email:</span>{' '}
-      <code className="rounded bg-white px-1.5 py-0.5">
-        admin@gmail.com
-      </code>
-    </p>
-    <p>
-      <span className="font-medium">Password:</span>{' '}
-      <code className="rounded bg-white px-1.5 py-0.5">
-        admin123
-      </code>
-    </p>
-  </div>
-</div>
-
-<p className="mt-3 text-center text-xs text-slate-500">
-  Forgot your password? Ask the store owner to reset it.
-</p>
+        <p className="mt-4 text-center text-xs text-slate-600">
+          Forgot your password? Ask the store owner to reset it.
+        </p>
       </div>
     </div>
   )

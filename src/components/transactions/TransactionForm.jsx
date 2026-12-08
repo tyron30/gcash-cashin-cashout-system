@@ -74,6 +74,7 @@ export default function TransactionForm({ type }) {
   const [dateValue, setDateValue] = useState('')
   const [timeValue, setTimeValue] = useState('')
   const [receipt, setReceipt] = useState(null) // what the scanner read (date, time, direction, picture)
+  const [receiptImage, setReceiptImage] = useState(null) // the picture saved with the transaction as evidence
   const [flags, setFlags] = useState({}) // fields the scanner was unsure about: "check this"
   const [showReference, setShowReference] = useState(false) // a cash-in's optional reference box
 
@@ -130,6 +131,7 @@ export default function TransactionForm({ type }) {
     setDuplicates(null)
     setAdjustTime(false)
     setReceipt(null)
+    setReceiptImage(null)
     setFlags({})
     setShowReference(false)
     submissionKeyRef.current = createSubmissionKey() // next record = new key
@@ -162,6 +164,8 @@ export default function TransactionForm({ type }) {
           submissionKey: submissionKeyRef.current,
           // The fee shown on screen. The database refuses to save if the owner changed the fees meanwhile.
           expectedFee: feeInfo ? feeInfo.fee : null,
+          // The scanned receipt, saved in the same step as the transaction (as supporting evidence).
+          receiptImage,
         },
         profile,
       )
@@ -170,7 +174,7 @@ export default function TransactionForm({ type }) {
       setLastSaved(transaction)
       const feeText =
         transaction.feeAmount > 0 ? ` + ${formatPeso(transaction.feeAmount)} fee = ${formatPeso(transaction.totalAmount)}` : ''
-      toast.success(`${style.label} saved: ${formatPeso(transaction.amount)}${feeText}`)
+      toast.success(`${style.label} saved: ${formatPeso(transaction.amount)}${feeText}${receiptImage ? '. Receipt picture saved.' : ''}`)
       resetForm()
     } catch (error) {
       const message = error.message || 'Could not save the transaction. Please try again.'
@@ -184,7 +188,7 @@ export default function TransactionForm({ type }) {
   }
 
   // The scanner read a receipt: fill in the form. Nothing is saved until the person presses Save.
-  function applyScan({ fields, thumb }) {
+  function applyScan({ fields, thumb, evidence }) {
     const next = {}
     const unsure = {}
     if (fields.reference) {
@@ -195,7 +199,10 @@ export default function TransactionForm({ type }) {
       next.amount = String(fields.amount.value)
       unsure.amount = !fields.amount.confident
     }
-    if (fields.name) next.name = fields.name.value
+    if (fields.name) {
+      next.name = fields.name.value
+      unsure.name = !fields.name.confident
+    }
 
     setValues((previous) => ({ ...previous, ...next }))
     setFlags(unsure)
@@ -203,6 +210,7 @@ export default function TransactionForm({ type }) {
     setSubmitError('')
     setDuplicates(null)
     if (fields.reference) setShowReference(true)
+    setReceiptImage(evidence ?? null)
     setReceipt({
       date: fields.date?.date ?? null,
       time: fields.date?.time ?? null,
@@ -215,6 +223,7 @@ export default function TransactionForm({ type }) {
 
   function clearScan() {
     setReceipt(null)
+    setReceiptImage(null)
     setFlags({})
     setValues(EMPTY)
     setErrors({})
@@ -263,7 +272,7 @@ export default function TransactionForm({ type }) {
             <span className="font-semibold">Saved:</span> {formatPeso(lastSaved.amount)}
             {lastSaved.feeAmount > 0 &&
               ` + ${formatPeso(lastSaved.feeAmount)} fee = ${formatPeso(lastSaved.totalAmount)}`}
-            {lastSaved.referenceNumber ? ` · ${lastSaved.referenceNumber}` : ''}.{' '}
+            {lastSaved.referenceNumber ? ` · ${lastSaved.referenceNumber}` : ''}.{lastSaved.hasReceipt ? ' Receipt picture saved.' : ''}{' '}
             <Link to={`/transactions/${lastSaved.id}`} className="font-semibold underline">
               View
             </Link>
@@ -448,7 +457,7 @@ export default function TransactionForm({ type }) {
           id={id('name')}
           label="Customer name"
           optional
-          hint="Masked names are fine, like JU**** DE**."
+          hint={flags.name ? 'Read from the receipt (a guess). Please check it.' : 'Masked names are fine, like JU**** DE**.'}
           error={errors.name}
         >
           <input
@@ -458,7 +467,7 @@ export default function TransactionForm({ type }) {
             autoCapitalize="characters"
             value={values.name}
             onChange={(event) => setField('name', event.target.value)}
-            className={inputClass(Boolean(errors.name))}
+            className={inputClass(Boolean(errors.name), flags.name)}
           />
         </FormField>
 

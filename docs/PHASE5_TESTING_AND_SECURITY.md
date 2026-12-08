@@ -6,12 +6,12 @@ This is the quality gate before deployment. Work top to bottom.
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `npm test` | 206 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
+| `npm test` | 235 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
 | `npm run check:contrast` | Text colours meet WCAG AA contrast | nothing |
 | `npm run build` | The whole app compiles for production | npm install |
 | `npm run check:security` | No secrets or risky code in the project or in the built website | run `build` first |
 | `npm run test:api` | The REAL Supabase API refuses everything it should (see section 3) | test logins |
-| `supabase/tests/rls_tests.sql` | 77 database security checks, saves nothing | SQL Editor |
+| `supabase/tests/rls_tests.sql` | 92 database security checks, saves nothing | SQL Editor |
 | `supabase/tests/anon_access_test.ps1` | A logged-out visitor gets nothing | `.env` |
 
 Run `npm test`, `npm run build`, and `npm run check:security` after **every** future change.
@@ -116,6 +116,11 @@ Passwords stay only in this PowerShell window and are cleared at the end. Every 
 - [ ] Save, then scan the SAME receipt again: the duplicate-reference warning appears (cash-in and cash-out)
 - [ ] Scan a blank photo or a non-receipt: a friendly "could not find the details" message, and typing by hand still works
 - [ ] The first scan says "Getting the scanner ready (first time only)"; the second is much faster
+- [ ] After scanning, the Customer name is filled in. If it was a guess it is yellow ("Please check it")
+- [ ] The scanner panel says the receipt picture will be saved with the transaction as proof
+- [ ] After saving, open the transaction: **Receipt picture** shows it; tap it to enlarge; a paperclip shows in the lists
+- [ ] There is no way to change or delete the picture. A transaction without one offers **Add a receipt picture** (once only)
+- [ ] As staff, you can see today's receipt pictures but not old ones; the owner sees all
 
 ### 4.4 Owner actions
 - [ ] Edit an amount only: History shows ONE change (Amount), not a time change

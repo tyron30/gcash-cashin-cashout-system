@@ -12,15 +12,16 @@ Everything here builds the secure database. The React app is **not** connected y
 | `migrations/..0300_rls_policies.sql` | Who can read which rows. Removes default permissions. |
 | `migrations/..0400_rpc_functions.sql` | The approved actions: record, edit, void, totals, closing, staff access. |
 | `migrations/..0500_function_permissions.sql` | Only the approved functions can be called, and only when logged in. |
+| `migrations/..1100_receipt_evidence.sql` | Receipt pictures saved with each transaction as evidence (never edited or deleted, with a fingerprint). **Run once if you already ran migrations 1-10.** |
 | `migrations/..1000_cash_in_optional_reference.sql` | A cash-in can keep an optional reference number (read by the receipt scanner). **Run once if you already ran migrations 1-9.** |
 | `migrations/..0900_business_logo.sql` | Business logo (owner uploads a small picture; the database checks it is a real PNG/JPG/WebP). **Run once if you already ran migrations 1-8.** |
 | `migrations/..0800_fee_tiers.sql` | Owner-defined fee table (up to X pesos = fee Y). The database adds the fee to every transaction. **Run once if you already ran migrations 1-7.** |
 | `migrations/..0700_reference_only_for_cash_out.sql` | Reference number is required for cash-out only; cash-in has none. **Run once if you already ran migrations 1-6.** |
 | `migrations/..0600_search_and_staff_functions.sql` | Phase 4: History search, totals for filters, owner-only staff list. **Run once if you already ran migrations 1-5.** |
-| `setup_all.sql` | All ten migrations joined into ONE file (for a brand-new project only). |
+| `setup_all.sql` | All eleven migrations joined into ONE file (for a brand-new project only). |
 | `bootstrap_owner.sql` | Make the first owner and activate staff. Run by hand. |
 | `seed.sql` | OPTIONAL fake data. Development project only. |
-| `tests/rls_tests.sql` | 77 security checks (46-50 need migration 6, 51-54 migration 7, 55-68 migration 8, 69-74 migration 9, 75-77 migration 10). Saves nothing. |
+| `tests/rls_tests.sql` | 92 security checks (46-50 need migration 6, 51-54 migration 7, 55-68 migration 8, 69-74 migration 9, 75-77 migration 10, 78-92 migration 11). Saves nothing. |
 | `tests/anon_access_test.ps1` | Confirms a logged-out visitor gets nothing. |
 
 ## How the security works (short version)
@@ -105,6 +106,10 @@ Never delete a login that has transactions. Deactivate it instead.
 
 Paste `seed.sql` into the SQL Editor and run it. It only works if an owner exists and there
 are no transactions yet. **Never run it on the project your store really uses.**
+
+## Already ran migrations 1-10? Save receipt pictures as evidence
+
+Open `migrations/20261014001100_receipt_evidence.sql`, paste it into the SQL Editor, and Run. Do **not** re-run `setup_all.sql`. Run it BEFORE using the new app version if you can. If you update the app first, saving still works; only saving a receipt picture needs this step. Mind the storage note in `docs/RECEIPT_SCANNER.md`.
 
 ## Already ran migrations 1-9? Allow a cash-in reference (receipt scanner)
 

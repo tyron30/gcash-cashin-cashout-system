@@ -7,13 +7,14 @@ import Skeleton from '../components/common/Skeleton'
 import EditTransactionModal from '../components/transactions/EditTransactionModal'
 import HistoryTimeline from '../components/transactions/HistoryTimeline'
 import StatusBadge from '../components/transactions/StatusBadge'
+import ReceiptPanel from '../components/transactions/ReceiptPanel'
 import TransactionTypeBadge from '../components/transactions/TransactionTypeBadge'
 import VoidTransactionModal from '../components/transactions/VoidTransactionModal'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { useAuth } from '../hooks/useAuth'
 import { getTransaction } from '../services/transactionService'
 import { formatPeso } from '../utils/currency'
-import { formatBusinessDate, formatDateTime } from '../utils/date'
+import { formatBusinessDate, formatDateTime, getTodayInManila } from '../utils/date'
 
 function Row({ label, children }) {
   return (
@@ -112,6 +113,13 @@ export default function TransactionDetailsPage() {
           <Row label="Last updated">{formatDateTime(data.updatedAt)}</Row>
         </dl>
       </div>
+
+      <ReceiptPanel
+        transactionId={data.id}
+        canAttach={
+          !isVoided && (isAdmin || (data.createdBy === profile.id && data.businessDate === getTodayInManila()))
+        }
+      />
 
       {isAdmin ? (
         <div className="space-y-3">

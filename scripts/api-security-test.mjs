@@ -65,7 +65,7 @@ const createArgs = (extra = {}) => ({
 })
 
 console.log('\n--- Logged-out visitor ---')
-for (const table of ['transactions', 'profiles', 'audit_logs', 'daily_closings', 'store_settings', 'fee_tiers']) {
+for (const table of ['transactions', 'profiles', 'audit_logs', 'daily_closings', 'store_settings', 'fee_tiers', 'transaction_receipts']) {
   check(`visitor cannot read ${table}`, nothing(await anon.from(table).select('*').limit(1)))
 }
 check('visitor cannot change the logo', blocked(await anon.rpc('set_store_logo', { p_logo: null })))
@@ -102,6 +102,18 @@ check('a cash-out WITHOUT a reference is rejected', blocked(await staff.rpc('cre
 const cashOut = await staff.rpc('create_transaction', createArgs({ p_transaction_type: 'cash_out', p_reference_number: reference() }))
 if (cashOut.data?.id) created.push(cashOut.data.id)
 check('a cash-out WITH a reference saves', !cashOut.error && Boolean(cashOut.data?.reference_number), cashOut.error?.message)
+
+const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+const withReceipt = await staff.rpc('create_transaction', createArgs({ p_receipt: tinyPng }))
+if (withReceipt.data?.id) created.push(withReceipt.data.id)
+check('staff can save a transaction together with its receipt picture', !withReceipt.error && Boolean(withReceipt.data?.id), withReceipt.error?.message)
+check('a bad receipt picture is refused (SVG)', blocked(await staff.rpc('create_transaction', createArgs({ p_receipt: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }))))
+check('a fake picture is refused (wrong file bytes)', blocked(await staff.rpc('create_transaction', createArgs({ p_receipt: 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAA' }))))
+const ownReceipt = await staff.from('transaction_receipts').select('transaction_id').eq('transaction_id', withReceipt.data?.id ?? '00000000-0000-0000-0000-000000000000')
+check('staff can read the receipt of their own transaction', !ownReceipt.error && ownReceipt.data?.length === 1)
+check('staff cannot add receipts directly', blocked(await staff.from('transaction_receipts').insert({ transaction_id: id1, image_data: tinyPng, content_type: 'image/png', sha256: 'a'.repeat(64), size_bytes: 1, created_by: staffUser.id })))
+check('staff cannot change or delete a saved receipt', nothing(await staff.from('transaction_receipts').update({ image_data: tinyPng }).eq('transaction_id', withReceipt.data?.id ?? id1).select()) && nothing(await staff.from('transaction_receipts').delete().eq('transaction_id', withReceipt.data?.id ?? id1).select()))
+check('a second picture cannot replace the first', blocked(await staff.rpc('attach_receipt', { p_transaction_id: withReceipt.data?.id, p_receipt: tinyPng })))
 
 check('a save is refused when the screen showed a different fee', blocked(await staff.rpc('create_transaction', createArgs({ p_expected_fee: 999999 }))))
 check('staff can read the fee table', !(await staff.from('fee_tiers').select('*')).error)
@@ -177,6 +189,9 @@ check('staff role is still "staff"', people.data?.find((p) => p.id === staffUser
 check('owner cannot demote themselves', blocked(await owner.rpc('admin_update_profile', { p_user_id: ownerUser.id, p_role: 'staff', p_is_active: null, p_full_name: null })))
 check('owner cannot rewrite the audit log', nothing(await owner.from('audit_logs').update({ action: 'hacked' }).eq('entity_id', id1).select()))
 check('owner cannot delete the audit log', nothing(await owner.from('audit_logs').delete().eq('entity_id', id1).select()))
+const ownerReceipt = await owner.from('transaction_receipts').select('sha256').eq('transaction_id', withReceipt.data?.id ?? '00000000-0000-0000-0000-000000000000')
+check('the owner can read the receipt, and it has a fingerprint', !ownerReceipt.error && /^[0-9a-f]{64}$/.test(ownerReceipt.data?.[0]?.sha256 ?? ''))
+check('owner cannot change a saved receipt either', nothing(await owner.from('transaction_receipts').update({ image_data: tinyPng }).eq('transaction_id', withReceipt.data?.id ?? id1).select()))
 check('owner cannot write to the fee table directly either', blocked(await owner.from('fee_tiers').insert({ max_amount: 88888, fee_amount: 0 })))
 check('owner cannot write to transactions directly', blocked(await owner.from('transactions').insert({ reference_number: reference(), transaction_type: 'cash_in', amount: 1, created_by: ownerUser.id, business_date: today })))
 

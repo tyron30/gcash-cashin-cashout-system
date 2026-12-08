@@ -112,6 +112,8 @@ declare
   v_req7   uuid := gen_random_uuid();
   v_sql    text;
   v_text   text;
+  v_req8   uuid;
+  v_rid    uuid;
   v_m      integer;
   v_id     uuid;
   v_id500  uuid;
@@ -511,6 +513,86 @@ begin
     v_x.id, '9999888877776', v_x.amount, v_x.transaction_timestamp, 'Fix the reference number', v_x.fee_amount));
   select * into v_x from public.transactions where id = v_x.id;
   v_report := v_report || pg_temp.line(v_err is null and v_x.reference_number = '9999 888 877776', '77. Owner can correct a cash-in reference number', coalesce(v_err, format('reference = %s', coalesce(v_x.reference_number, '(blank)'))));
+
+  -- ---------------- RECEIPT PICTURES AS EVIDENCE (needs migration 11) ----------------
+  v_text := 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+  v_req8 := gen_random_uuid();
+  v_err := pg_temp.try_as(v_staff, format('select public.create_transaction(%L, null, 300, null, null, null, %L, null, %L)', 'cash_in', v_req8, v_text));
+  select id into v_rid from public.transactions where client_request_id = v_req8;
+  select count(*), max(length(sha256)) into v_n, v_m from public.transaction_receipts where transaction_id = v_rid;
+  v_report := v_report || pg_temp.line(v_err is null and v_n = 1 and v_m = 64, '78. A transaction is saved together with its receipt picture (and a fingerprint)', coalesce(v_err, format('%s picture(s), fingerprint length %s', v_n, v_m)));
+
+  v_n := pg_temp.count_as(v_staff, format('select * from public.transaction_receipts where transaction_id = %L', v_rid));
+  v_report := v_report || pg_temp.line(v_n = 1, '79. Staff can see the receipt of their own transaction', format('rows visible: %s', v_n));
+  v_n := pg_temp.count_as(null, 'select * from public.transaction_receipts');
+  v_report := v_report || pg_temp.line(v_n = -1, '80. A logged-out visitor cannot read receipt pictures', format('result: %s (-1 = blocked)', v_n));
+
+  v_n := 0;
+  foreach v_sql in array array[
+    format('insert into public.transaction_receipts (transaction_id, image_data, content_type, sha256, size_bytes, created_by) values (%L, %L, ''image/png'', repeat(''a'', 64), 1, %L)', v_rid, v_text, v_staff),
+    'update public.transaction_receipts set image_data = image_data',
+    'delete from public.transaction_receipts'
+  ] loop
+    if pg_temp.try_as(v_staff, v_sql) is null then v_n := v_n + 1; end if;
+    if pg_temp.try_as(v_admin, v_sql) is null then v_n := v_n + 1; end if;
+  end loop;
+  v_report := v_report || pg_temp.line(v_n = 0, '81. Nobody (staff or owner) can write to the receipts table directly', format('%s of 6 attempts were allowed', v_n));
+
+  begin
+    update public.transaction_receipts set image_data = image_data where transaction_id = v_rid;
+    v_err := null;
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  v_report := v_report || pg_temp.line(v_err is not null, '82. A saved receipt can never be changed (even by the database admin role)', coalesce(v_err, 'it was ALLOWED'));
+  begin
+    delete from public.transaction_receipts where transaction_id = v_rid;
+    v_err := null;
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  v_report := v_report || pg_temp.line(v_err is not null, '83. A saved receipt can never be deleted (even by the database admin role)', coalesce(v_err, 'it was ALLOWED'));
+
+  foreach v_sql in array array[
+    'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg==',
+    'data:image/png;base64,AAAAAAAAAAAAAAAAAAAA',
+    'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB',
+    'data:text/html;base64,PGgxPmhpPC9oMT4=',
+    'data:image/png;base64,' || repeat('A', 400001)
+  ] loop
+    v_req8 := gen_random_uuid();
+    v_err := pg_temp.try_as(v_staff, format('select public.create_transaction(%L, null, 300, null, null, null, %L, null, %L)', 'cash_in', v_req8, v_sql));
+    select count(*) into v_n from public.transactions where client_request_id = v_req8;
+    v_report := v_report || pg_temp.line(v_err is not null and v_n = 0, '84. A bad receipt picture is refused AND the transaction is not saved: ' || left(v_sql, 30), coalesce(v_err, 'it was ACCEPTED') || format(' (%s transaction saved)', v_n));
+  end loop;
+
+  -- attach later
+  v_req8 := gen_random_uuid();
+  v_err := pg_temp.try_as(v_staff, format(v_create, 'cash_in', null, '120', null, v_req8));
+  select id into v_id from public.transactions where client_request_id = v_req8;
+  v_err := pg_temp.try_as(v_staff, format('select public.attach_receipt(%L, %L)', v_id, v_text));
+  select count(*) into v_n from public.transaction_receipts where transaction_id = v_id;
+  v_report := v_report || pg_temp.line(v_err is null and v_n = 1, '85. Staff can add a receipt picture to their own transaction from today', coalesce(v_err, format('%s picture(s)', v_n)));
+  v_err := pg_temp.try_as(v_staff, format('select public.attach_receipt(%L, %L)', v_id, v_text));
+  v_report := v_report || pg_temp.line(v_err is not null and v_err ilike '%already%', '86. A second picture cannot replace the first', coalesce(v_err, 'it was ALLOWED'));
+
+  v_err := pg_temp.try_as(v_staff, format('select public.attach_receipt(%L, %L)', v_old.id, v_text));
+  v_report := v_report || pg_temp.line(v_err is not null, '87. Staff cannot add a picture to an old transaction (or someone else''s)', coalesce(v_err, 'it was ALLOWED'));
+  v_err := pg_temp.try_as(v_admin, format('select public.attach_receipt(%L, %L)', v_old.id, v_text));
+  v_report := v_report || pg_temp.line(v_err is null, '88. The owner can add a picture to an older transaction', coalesce(v_err, 'added'));
+  v_n := pg_temp.count_as(v_staff, format('select * from public.transaction_receipts where transaction_id = %L', v_old.id));
+  v_report := v_report || pg_temp.line(v_n = 0, '89. Staff cannot see the receipt of an old transaction (same rule as the transaction)', format('rows visible: %s', v_n));
+
+  v_err := pg_temp.try_as(v_admin, format('select public.void_transaction(%L, %L)', v_rid, 'Cancel for the receipt test'));
+  v_err := pg_temp.try_as(v_admin, format('select public.attach_receipt(%L, %L)', v_rid, v_text));
+  v_report := v_report || pg_temp.line(v_err is not null, '90. A cancelled transaction cannot get a new receipt picture', coalesce(v_err, 'it was ALLOWED'));
+
+  v_n := pg_temp.count_as(v_admin, format('select * from public.search_transactions(%L, %L) where id = %L and has_receipt', v_today, v_today, v_id));
+  v_report := v_report || pg_temp.line(v_n = 1, '91. The transaction list knows which records have a receipt picture', format('rows: %s', v_n));
+
+  select count(*) into v_n from public.audit_logs where action = 'transaction.receipt_attached' and new_values::text not like '%base64%';
+  v_report := v_report || pg_temp.line(v_n >= 2, '92. Adding a receipt is in the activity log (with its fingerprint, not the picture)', format('%s entries', v_n));
 
   -- ---------------- REPORT ----------------
   v_fails := (length(v_report) - length(replace(v_report, '*** FAIL', ''))) / length('*** FAIL');

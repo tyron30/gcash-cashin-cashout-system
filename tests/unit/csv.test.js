@@ -102,6 +102,12 @@ describe('CSV format for Excel', () => {
     const csv = build([make({ feeAmount: undefined, totalAmount: undefined })])
     assert.ok(csv.includes(',1500.50,0.00,1500.50,'))
   })
+  it('says whether a receipt picture was saved', () => {
+    const csv = build([make({ hasReceipt: true }), make({ hasReceipt: false, referenceNumber: '9560 418 827193' })])
+    assert.ok(csv.includes('Counted in Totals,Receipt Picture Saved'))
+    assert.ok(/,Completed,Yes,Yes,/.test(csv))
+    assert.ok(/,Completed,Yes,No,/.test(csv))
+  })
   it('lists voided records but marks them as NOT counted', () => {
     const csv = build([make({ status: 'voided', voidReason: 'Wrong amount' })])
     assert.ok(csv.includes(',Cancelled,No,'))

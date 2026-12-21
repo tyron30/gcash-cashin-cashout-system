@@ -2,9 +2,9 @@
 // The reading engine (tesseract.js) is loaded only when someone first uses the scanner.
 // Its files are served from this website's own /ocr folder (see scripts/copy-ocr-assets.mjs).
 
-import { parseReceipt, rowsFromText, rowsFromWords } from '../utils/receiptParser'
+import { cleanNameText, nameWordsBox, parseReceipt, pickBetterName, rowBoxesFromWords, rowsFromText } from '../utils/receiptParser'
 import { EVIDENCE_STEPS, EVIDENCE_TARGET_CHARS, evidenceSize, isValidReceiptDataUrl } from '../utils/receiptImage'
-import { preprocessPixels, targetScale } from '../utils/scanSupport'
+import { cropPlan, preprocessPixels, targetScale } from '../utils/scanSupport'
 
 const OCR_BASE = '/ocr'
 const MAX_FILE_BYTES = 15 * 1024 * 1024
@@ -25,6 +25,37 @@ export async function checkScannerFiles() {
     return { ok: true }
   } catch {
     return { ok: false, problem: 'Could not load the scanner. Check your internet connection and try again.' }
+  }
+}
+
+// The masked name is small print and the hardest part to read. Cut out JUST that line, enlarge it,
+// and read it again, allowing only the characters a name can have (letters, * . ' -).
+const NAME_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz*.'- "
+
+async function rereadName(worker, canvas, row) {
+  try {
+    const box = nameWordsBox(row?.words)
+    if (!box) return null
+    const plan = cropPlan(box, canvas.width, canvas.height)
+    const crop = document.createElement('canvas')
+    crop.width = plan.outWidth
+    crop.height = plan.outHeight
+    const context = crop.getContext('2d')
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, crop.width, crop.height)
+    context.drawImage(canvas, plan.sx, plan.sy, plan.sw, plan.sh, 0, 0, crop.width, crop.height)
+
+    await worker.setParameters({ tessedit_char_whitelist: NAME_CHARACTERS, tessedit_pageseg_mode: '7' }) // 7 = one line
+    const { data } = await worker.recognize(crop)
+    return cleanNameText(data.text)
+  } catch {
+    return null // the first read is still used
+  } finally {
+    try {
+      await worker.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }) // back to normal
+    } catch {
+      // nothing to do
+    }
   }
 }
 
@@ -152,16 +183,28 @@ export async function scanReceipt(file, { onProgress } = {}) {
     }
 
     const { data } = await worker.recognize(canvas)
-    const wordRows = rowsFromWords(data.words)
+    const wordBoxes = rowBoxesFromWords(data.words)
+    const wordRows = wordBoxes.map((row) => row.text)
     const textRows = rowsFromText(data.text)
 
     // Reading by position is best for two-column receipts; plain text is the backup. Keep whichever found more.
     const fromWords = parseReceipt(wordRows)
     const fromText = parseReceipt(textRows)
     const useWords = fromWords.found >= fromText.found
+    const fields = { ...(useWords ? fromWords : fromText) }
+    let rows = useWords ? wordRows : textRows
+
+    // Second look at the name line (see rereadName).
+    if (useWords && fields.name?.rowIndex != null) {
+      const refined = await rereadName(worker, canvas, wordBoxes[fields.name.rowIndex])
+      const better = pickBetterName(fields.name.value, refined)
+      if (better !== fields.name.value) fields.name = { ...fields.name, value: better, refined: true }
+      rows = [...rows, `(name line read again: ${refined ?? 'nothing'})`]
+    }
+
     return {
-      fields: useWords ? fromWords : fromText,
-      rows: useWords ? wordRows : textRows,
+      fields,
+      rows,
       text: data.text ?? '',
       thumb,
       evidence, // the picture to save with the transaction (a data: address), or null

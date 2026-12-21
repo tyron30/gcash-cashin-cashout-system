@@ -50,6 +50,19 @@ export function targetScale(width, height, { maxSide = 3000, minWidth = 700, enl
   return 1
 }
 
+// Where to cut out a line of text, and how much to enlarge it (small print reads badly).
+export function cropPlan(box, canvasWidth, canvasHeight, { targetHeight = 100, maxScale = 4 } = {}) {
+  const height = Math.max(1, box.y1 - box.y0)
+  const padX = Math.max(6, Math.round(height * 0.5))
+  const padY = Math.max(4, Math.round(height * 0.35))
+  const sx = Math.max(0, Math.floor(box.x0 - padX))
+  const sy = Math.max(0, Math.floor(box.y0 - padY))
+  const sw = Math.max(1, Math.min(canvasWidth - sx, Math.ceil(box.x1 + padX) - sx))
+  const sh = Math.max(1, Math.min(canvasHeight - sy, Math.ceil(box.y1 + padY) - sy))
+  const scale = Math.min(maxScale, Math.max(1, targetHeight / sh))
+  return { sx, sy, sw, sh, outWidth: Math.round(sw * scale), outHeight: Math.round(sh * scale), scale }
+}
+
 // Words for the progress line, from the reading engine's status messages.
 export function describeProgress(message) {
   if (message?.status === 'recognizing text') {

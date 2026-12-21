@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { findFiles, isCoreFile, pickTrainedData } from '../../scripts/ocr-assets-lib.mjs'
-import { describeProgress, humanAge, preprocessPixels, targetScale } from '../../src/utils/scanSupport.js'
+import { cropPlan, describeProgress, humanAge, preprocessPixels, targetScale } from '../../src/utils/scanSupport.js'
 
 // A picture where every pixel is the same grey level.
 function flat(level, width = 10, height = 10) {
@@ -63,6 +63,28 @@ describe('resizing before reading', () => {
   })
   it('copes with bad sizes', () => {
     assert.equal(targetScale(0, 0), 1)
+  })
+})
+
+describe('cutting out and enlarging the name line', () => {
+  it('adds some room around the text and enlarges small print', () => {
+    const plan = cropPlan({ x0: 100, y0: 200, x1: 400, y1: 230 }, 1080, 2400)
+    assert.ok(plan.sx < 100 && plan.sy < 200)
+    assert.ok(plan.sx + plan.sw > 400 && plan.sy + plan.sh > 230)
+    assert.ok(plan.scale > 1 && plan.scale <= 4)
+    assert.equal(plan.outHeight, Math.round(plan.sh * plan.scale))
+  })
+  it('never cuts outside the picture', () => {
+    const plan = cropPlan({ x0: 0, y0: 0, x1: 1080, y1: 40 }, 1080, 2400)
+    assert.equal(plan.sx, 0)
+    assert.equal(plan.sy, 0)
+    assert.ok(plan.sx + plan.sw <= 1080)
+    const bottom = cropPlan({ x0: 900, y0: 2380, x1: 1080, y1: 2400 }, 1080, 2400)
+    assert.ok(bottom.sy + bottom.sh <= 2400)
+  })
+  it('does not enlarge text that is already big, and caps the enlargement', () => {
+    assert.equal(cropPlan({ x0: 0, y0: 0, x1: 300, y1: 200 }, 1080, 2400).scale, 1)
+    assert.equal(cropPlan({ x0: 100, y0: 100, x1: 160, y1: 104 }, 1080, 2400).scale <= 4, true)
   })
 })
 

@@ -19,7 +19,7 @@ After changing `.env`, stop (Ctrl + C) and start again.
 - Never put the Supabase secret / service_role key in this project.
 
 ## Checks
-    npm test                 # 235 automated checks
+    npm test                 # 249 automated checks
     npm run build            # does it compile?
     npm run check:security   # secrets / risky code scan (after build)
     npm run check:contrast   # accessibility colour contrast

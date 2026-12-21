@@ -17,7 +17,7 @@ const MAX_AMOUNT = 999999.99
 // Receipts put labels on the left and values on the right. Reading by position
 // keeps "Amount" and "500.00" on the same row.
 // ---------------------------------------------------------------------------
-export function rowsFromWords(words) {
+export function rowBoxesFromWords(words) {
   const usable = (words ?? []).filter((w) => w && String(w.text ?? '').trim() && w.bbox)
   if (usable.length === 0) return []
 
@@ -29,7 +29,14 @@ export function rowsFromWords(words) {
   const tolerance = Math.max(4, median * 0.6)
 
   const items = usable
-    .map((w) => ({ text: String(w.text).trim(), x: w.bbox.x0, yc: (w.bbox.y0 + w.bbox.y1) / 2 }))
+    .map((w) => ({
+      text: String(w.text).trim(),
+      x0: w.bbox.x0,
+      y0: w.bbox.y0,
+      x1: w.bbox.x1,
+      y1: w.bbox.y1,
+      yc: (w.bbox.y0 + w.bbox.y1) / 2,
+    }))
     .sort((a, b) => a.yc - b.yc)
 
   const rows = []
@@ -42,8 +49,15 @@ export function rowsFromWords(words) {
       rows.push({ yc: item.yc, items: [item] })
     }
   }
-  return rows
-    .map((row) => row.items.sort((a, b) => a.x - b.x).map((i) => i.text).join(' '))
+  return rows.map((row) => {
+    const words = row.items.sort((a, b) => a.x0 - b.x0)
+    return { text: words.map((w) => w.text).join(' '), words }
+  })
+}
+
+export function rowsFromWords(words) {
+  return rowBoxesFromWords(words)
+    .map((row) => row.text)
     .filter(Boolean)
 }
 
@@ -270,17 +284,35 @@ export function checkReceiptAge(date, time, nowMs = Date.now()) {
 // Scanners often print the asterisks of a masked name as some other mark.
 const MASK_LOOKALIKES = /[•·∗＊✱°×#~^"“”]/g
 
-function cleanName(raw) {
+// A stray digit inside a word is a misread letter ("I2A" is really "IZA") or a misread mask mark.
+const DIGIT_TO_LETTER = { 0: 'O', 1: 'I', 2: 'Z', 5: 'S', 8: 'B' }
+
+function fixToken(token) {
+  if (/[A-Za-z*]/.test(token) && /\d/.test(token)) {
+    return token.replace(/\d/g, (digit) => DIGIT_TO_LETTER[digit] ?? '*')
+  }
+  return token
+}
+
+// The cleaned-up name, or null if the text does not look like a name. (Also used on the re-read name line.)
+export function cleanNameText(raw) {
   let text = String(raw ?? '').replace(MASK_LOOKALIKES, '*')
   text = text.replace(/^[^A-Za-z*]+/, '') // leftover icon marks in front of the name
   text = text.split(/\s+(?:w\/|with\b|mobile\b|number\b|your\b|ref\b|via\b)/i)[0]
-  const digitAt = text.search(/[\d+]/)
-  if (digitAt >= 0) text = text.slice(0, digitAt)
-  text = cleanText(text.replace(/[\s,;:|_-]+$/, ''))
+
+  // Keep words until the mobile number starts (a word that begins with a digit or +, or is mostly digits).
+  const kept = []
+  for (const token of text.split(/\s+/)) {
+    if (/^[+\d]/.test(token) || (token.match(/\d/g) ?? []).length >= 3) break
+    kept.push(fixToken(token))
+  }
+  text = cleanText(kept.join(' ').replace(/[\s,;:|_-]+$/, ''))
   if (text.replace(/[^A-Za-z]/g, '').length < 2) return null
   if (validateName(text)) return null
   return text
 }
+
+const cleanName = cleanNameText
 
 // Rows that say "Name: ..." / "Sent to ..." / "... received ... from ...".
 const NAME_PATTERNS = [
@@ -296,8 +328,12 @@ function labelledName(rows) {
     for (const pattern of NAME_PATTERNS) {
       const match = rows[i].match(pattern)
       if (!match) continue
-      const name = cleanName(match[1]) ?? (match[1].trim() === '' ? cleanName(rows[i + 1]) : null)
-      if (name) return name
+      const name = cleanName(match[1])
+      if (name) return { name, index: i }
+      if (match[1].trim() === '') {
+        const next = cleanName(rows[i + 1])
+        if (next) return { name: next, index: i + 1 }
+      }
     }
   }
   return null
@@ -341,16 +377,49 @@ function unlabelledName(rows) {
     if (HEADER_ROW.test(rows[index - 1] ?? '')) score += 2 // right under "Sent via GCash"
     if (isPhoneRow(row) || isPhoneRow(rows[index - 1]) || isPhoneRow(rows[index + 1])) score += 2 // next to the mobile number
 
-    if (score >= 3 && (!best || score > best.score)) best = { name, score }
+    if (score >= 3 && (!best || score > best.score)) best = { name, score, index }
   })
-  return best?.name ?? null
+  return best ? { name: best.name, index: best.index } : null
 }
 
 function extractName(rows) {
   const labelled = labelledName(rows)
-  if (labelled) return { value: labelled, confident: true }
+  if (labelled) return { value: labelled.name, confident: true, rowIndex: labelled.index }
   const guessed = unlabelledName(rows)
-  return guessed ? { value: guessed, confident: false } : null
+  return guessed ? { value: guessed.name, confident: false, rowIndex: guessed.index } : null
+}
+
+// ---- Re-reading the name line ----------------------------------------------
+// The small masked name is the hardest part for a scanner, so after the first read the app cuts
+// out JUST the name line, enlarges it, and reads it again with only name characters allowed.
+
+// The box around the name words of a row (stops before the mobile number).
+export function nameWordsBox(rowWords) {
+  const picked = []
+  for (const word of rowWords ?? []) {
+    const text = String(word.text ?? '').trim()
+    if (/^[+\d]/.test(text) || (text.match(/\d/g) ?? []).length >= 3) break
+    if (picked.length === 0 && !/[A-Za-z*•·∗＊✱°×#]/.test(text)) continue // an icon mark in front
+    picked.push(word)
+  }
+  if (picked.length === 0) return null
+  return {
+    x0: Math.min(...picked.map((w) => w.x0)),
+    y0: Math.min(...picked.map((w) => w.y0)),
+    x1: Math.max(...picked.map((w) => w.x1)),
+    y1: Math.max(...picked.map((w) => w.y1)),
+  }
+}
+
+// Which of the two reads to keep: the second read wins when it found masks the first one missed, or is more complete.
+export function pickBetterName(first, refined) {
+  if (!refined) return first
+  if (!first) return refined
+  const stars = (text) => (text.match(/\*/g) ?? []).length
+  const letters = (text) => (text.match(/[A-Za-z]/g) ?? []).length
+  if (stars(refined) > stars(first) && letters(refined) >= letters(first) - 1) return refined
+  if (letters(refined) > letters(first) && stars(refined) >= stars(first)) return refined
+  return first
 }
 
 // ---------------------------------------------------------------------------

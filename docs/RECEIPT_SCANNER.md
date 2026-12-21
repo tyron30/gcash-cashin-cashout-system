@@ -68,6 +68,15 @@ The scanner reads a name when the receipt labels it ("Sent to", "from", "Recipie
 own line**, as on most GCash receipts, usually right above the mobile number (like `JU**** DE**`). A name found without a label
 is a guess, so the Customer name box turns yellow and says "Please check it". Mobile numbers are ignored.
 
+**Asterisks are kept exactly as on the receipt**, so `VI*N IZ*A J.` is saved as `VI*N IZ*A J.`. Small masked names are the hardest
+thing for a scanner to read, so the app reads the name **twice**: once with the whole receipt, then again after cutting out
+just the name line, enlarging it, and allowing only letters, asterisks, periods and dashes. If the scanner prints the asterisks
+as a dot or another mark, it is turned back into `*`. If a digit is read in the middle of a word (like `I2A`), it is treated as a
+misread letter, not the end of the name.
+
+The scanner can still miss an asterisk if it cannot see it in the picture. Always compare the Customer name box with the receipt.
+To correct a saved name, the owner opens the transaction and taps **Edit**.
+
 ## Tips for a good scan
 
 - Screenshots read best. For a photo of another phone: hold steady, fill the frame, avoid glare, brightest screen.

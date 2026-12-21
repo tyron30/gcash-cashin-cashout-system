@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { checkReceiptAge, parseReceipt, rowsFromText, rowsFromWords } from '../../src/utils/receiptParser.js'
+import {
+  checkReceiptAge,
+  cleanNameText,
+  nameWordsBox,
+  parseReceipt,
+  pickBetterName,
+  rowBoxesFromWords,
+  rowsFromText,
+  rowsFromWords,
+} from '../../src/utils/receiptParser.js'
 
 // Helper: a word with a box, like the scanner returns.
 const word = (text, x, y, w = 60, h = 20) => ({ text, bbox: { x0: x, y0: y, x1: x + w, y1: y + h } })
@@ -130,6 +139,74 @@ describe('names with no label (the usual GCash receipt)', () => {
   })
   it('a plain unmasked word on its own is not a name', () => {
     assert.equal(parseReceipt(['Hello', 'Amount 100.00']).name, null)
+  })
+})
+
+describe('keeping the asterisks exactly as on the receipt', () => {
+  it('copies a masked name with its asterisks, like VI*N IZ*A J.', () => {
+    const result = parseReceipt(['VI*N IZ*A J.', '+63 992 259 1960', 'Sent via GCash', 'Amount 150.00', 'Ref No. 3045 632 269855'])
+    assert.equal(result.name.value, 'VI*N IZ*A J.')
+    assert.equal(result.name.rowIndex, 0)
+  })
+  it('asterisks printed as dots or other marks still come out as asterisks', () => {
+    assert.equal(cleanNameText('VI•N IZ•A J.'), 'VI*N IZ*A J.')
+    assert.equal(cleanNameText('VI·N IZ·A J.'), 'VI*N IZ*A J.')
+    assert.equal(cleanNameText('VI°N IZ°A J.'), 'VI*N IZ*A J.')
+  })
+  it('the name is NOT cut short by a digit the scanner misread inside a word', () => {
+    // the real case: "VI*N IZ*A J." was read as "VIN I2A J." and used to be saved as "VIN I"
+    assert.equal(cleanNameText('VIN I2A J.'), 'VIN IZA J.')
+    assert.equal(parseReceipt(['VIN I2A J.', '+63 992 259 1960', 'Sent via GCash']).name.value, 'VIN IZA J.')
+  })
+  it('stray digits in a word become the letter they look like (0 O, 1 I, 5 S, 8 B), or a mask mark', () => {
+    assert.equal(cleanNameText('J0HN'), 'JOHN')
+    assert.equal(cleanNameText('MAR1A'), 'MARIA')
+    assert.equal(cleanNameText('RO5A'), 'ROSA')
+    assert.equal(cleanNameText('JU4N'), 'JU*N')
+  })
+  it('still stops at the mobile number', () => {
+    assert.equal(cleanNameText('VI*N IZ*A J. +63 992 259 1960'), 'VI*N IZ*A J.')
+    assert.equal(cleanNameText('VI*N IZ*A J. 0992 259 1960'), 'VI*N IZ*A J.')
+    assert.equal(cleanNameText('+63 992 259 1960'), null)
+    assert.equal(cleanNameText('09921234567'), null)
+  })
+})
+
+describe('re-reading the name line', () => {
+  const w = (text, x0, x1, y0 = 100, y1 = 130) => ({ text, x0, x1, y0, y1 })
+  const words = [w('©', 10, 30), w('VI*N', 40, 120), w('IZ*A', 130, 210), w('J.', 220, 250), w('+63', 400, 450), w('992', 460, 500)]
+
+  it('rows keep their word boxes, and the text rows are the same as before', () => {
+    const boxes = rowBoxesFromWords([
+      { text: 'Amount', bbox: { x0: 20, y0: 100, x1: 80, y1: 120 } },
+      { text: '500.00', bbox: { x0: 420, y0: 102, x1: 480, y1: 122 } },
+    ])
+    assert.equal(boxes.length, 1)
+    assert.equal(boxes[0].text, 'Amount 500.00')
+    assert.equal(boxes[0].words.length, 2)
+    assert.deepEqual(rowsFromWords([{ text: 'A', bbox: { x0: 1, y0: 1, x1: 5, y1: 9 } }]), ['A'])
+  })
+  it('the box covers the name words only: no icon in front, no phone number after', () => {
+    assert.deepEqual(nameWordsBox(words), { x0: 40, y0: 100, x1: 250, y1: 130 })
+  })
+  it('no name words, no box', () => {
+    assert.equal(nameWordsBox([w('+63', 1, 5)]), null)
+    assert.equal(nameWordsBox([]), null)
+    assert.equal(nameWordsBox(undefined), null)
+  })
+  it('the second read wins when it found the asterisks the first read missed', () => {
+    assert.equal(pickBetterName('VIN I', 'VI*N IZ*A J.'), 'VI*N IZ*A J.')
+    assert.equal(pickBetterName('VIN IZA J.', 'VI*N IZ*A J.'), 'VI*N IZ*A J.')
+  })
+  it('the second read wins when it is more complete', () => {
+    assert.equal(pickBetterName('VI*N', 'VI*N IZ*A J.'), 'VI*N IZ*A J.')
+  })
+  it('the first read is kept when the second is worse, empty, or missing', () => {
+    assert.equal(pickBetterName('VI*N IZ*A J.', 'VIN'), 'VI*N IZ*A J.')
+    assert.equal(pickBetterName('VI*N IZ*A J.', null), 'VI*N IZ*A J.')
+    assert.equal(pickBetterName('VI*N IZ*A J.', ''), 'VI*N IZ*A J.')
+    assert.equal(pickBetterName(null, 'VI*N IZ*A J.'), 'VI*N IZ*A J.')
+    assert.equal(pickBetterName(null, null), null)
   })
 })
 

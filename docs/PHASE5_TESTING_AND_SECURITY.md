@@ -6,7 +6,7 @@ This is the quality gate before deployment. Work top to bottom.
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `npm test` | 235 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
+| `npm test` | 249 automated checks of money math, validation, CSV safety, Manila dates, error handling, and the SQL security rules | nothing |
 | `npm run check:contrast` | Text colours meet WCAG AA contrast | nothing |
 | `npm run build` | The whole app compiles for production | npm install |
 | `npm run check:security` | No secrets or risky code in the project or in the built website | run `build` first |
@@ -117,6 +117,7 @@ Passwords stay only in this PowerShell window and are cleared at the end. Every 
 - [ ] Scan a blank photo or a non-receipt: a friendly "could not find the details" message, and typing by hand still works
 - [ ] The first scan says "Getting the scanner ready (first time only)"; the second is much faster
 - [ ] After scanning, the Customer name is filled in. If it was a guess it is yellow ("Please check it")
+- [ ] The Customer name has its asterisks exactly like the receipt (for example `VI*N IZ*A J.`). "Show what the scanner read" ends with a line "name line read again"
 - [ ] The scanner panel says the receipt picture will be saved with the transaction as proof
 - [ ] After saving, open the transaction: **Receipt picture** shows it; tap it to enlarge; a paperclip shows in the lists
 - [ ] There is no way to change or delete the picture. A transaction without one offers **Add a receipt picture** (once only)
